@@ -101,6 +101,8 @@ func _draw() -> void:
     if not mini:
         for row in LABELS:
             var active: bool = target == row[0] or (target=="console" and row[0]=="stage") or (target in ["usb","roommate","record"] and row[0]=="bed")
+            if (target=="patrol" and row[0]=="stage") or (target=="seats" and row[0]=="books"):
+                active=true
             tag(xy(row[2]),row[1],TEAL if active else PAPER,PAPER if active else DARK,row[0])
     if target!="" and not mini and target in ["customer","dorm_drop","sports_drop"]:
         tag(xy(target_pos)+Vector2(0,22),"送到这里",GOLD,PAPER,target)

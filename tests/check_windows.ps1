@@ -34,7 +34,7 @@ function Confirm-CampusCheck($Process, [string]$Name, [string]$Expected) {
         $lines | Select-Object -Last 30 | Write-Host
         throw "Check failed. See $log"
     }
-    Write-Host "OK $Name" ($lines | Select-String 'DONE (solo|host|guest)|LESSON TESTS|MOUSE |SPOON |DEFENSE |CORE |PASS (host|guest) step')
+    Write-Host "OK $Name" ($lines | Select-String 'DONE (solo|host|guest)|LESSON TESTS|MOUSE |SPOON |DEFENSE |CORE |STUDY |PASS (host|guest) step')
 }
 try {
     # Make a clean build from runtime sources only. A global cache or stale imports
@@ -57,10 +57,12 @@ try {
     if (-not (Test-Path -LiteralPath $exe)) { throw "Missing executable" }
     $proc = Start-CampusCheck 'lesson' @('--headless','-s','tests/lesson_test.gd') $root
     Confirm-CampusCheck $proc 'lesson' 'failed: 0'
-    foreach ($kind in 'core','balance','defense') {
+    foreach ($kind in 'core','balance','defense','study') {
         $proc = Start-CampusCheck $kind @('--headless','-s',("tests/" + $kind + "_test.gd")) $root
         Confirm-CampusCheck $proc $kind 'failed: 0'
     }
+    $proc = Start-CampusCheck 'events' @('--headless','--fixed-fps','20','-s','tests/incident_paths.gd') $root
+    Confirm-CampusCheck $proc 'events' 'DONE event paths'
     $slot = 'p' + [guid]::NewGuid().ToString('N')
     foreach ($action in 'write','read') {
         $proc = Start-CampusCheck $action @('--headless','--main-pack',$exe,'-s',(Join-Path $PSScriptRoot 'resume_test.gd'),'--',$action,$slot) $release

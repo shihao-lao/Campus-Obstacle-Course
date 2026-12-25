@@ -2,6 +2,7 @@ extends RefCounted
 
 const Places = preload("res://game/places.gd")
 const SHORT = {"usb":"公共桌","console":"多媒体台","stage":"讲台","meal":"嘉会园","books":"图书馆",
+    "seats":"阅览室","patrol":"教室后排",
     "record":"综测","club":"摄影社","track":"操场","market":"后街","exam":"5 号楼","gate":"跑圈",
     "bed":"宿舍","roommate":"张伟","pickup":"取餐柜","customer":"林同学","dorm_drop":"孙姨","sports_drop":"体育委员"}
 
@@ -100,6 +101,7 @@ static func update(app) -> void:
     ui.nav_hint.text = "沿路线行走中   ·   松开 R 停下" if guiding else "按住 R 沿路线走"
     var prompt: String=app.interactions.hint(key)
     if prompt!="": prompt="E    "+prompt
+    if key=="patrol" and session.people.size()==2: prompt+="    K   提醒同桌"
     if l.drive==session.my_id and l.members.size()==2 and other.distance_to(loc)<2.75:
         prompt+="    F    交给队友"
     ui.hint_at(prompt)

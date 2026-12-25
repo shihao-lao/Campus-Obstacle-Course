@@ -13,6 +13,8 @@ var end_time := 0
 var guest_id := 0
 var next := 0
 var done := false
+var asked := false
+var reminded := false
 
 func _initialize() -> void:
     role = OS.get_cmdline_user_args()[0]
@@ -28,9 +30,17 @@ func setup() -> void:
     root.add_child(session)
     session.left.connect(stopped)
     session.message.connect(func(msg):print(role, " ", msg))
+    session.classroom_cue.connect(cue)
     started = Time.get_ticks_msec()
     session.start(role,"127.0.0.1")
     end_time = started+19000
+
+func cue(knock: bool) -> void:
+    if role=="guest" and not knock:
+        session.perform("knock")
+    elif role=="host" and knock:
+        reminded=true
+        print("PASS host desk knock")
 
 func stopped(reason: String) -> void:
     if not done:
@@ -47,6 +57,14 @@ func advance() -> void:
     print(role," step ",step," ok")
     step += 1
     next = Time.get_ticks_msec()+140
+
+func perform_step(action: String) -> void:
+    var event=session.lesson.incident
+    if event.blocks(action):
+        var index: int=event.EVENTS[event.index].cases[event.variant][1]
+        session.perform("pick"+str(index))
+    else:
+        session.perform(action)
 
 func _process(_delta: float) -> bool:
     if end_time == 0 or done:
@@ -76,8 +94,19 @@ func _process(_delta: float) -> bool:
                     session.perform("insert")
                     advance()
             3:
-                if l.completed:
+                if l.completed and not asked:
                     assert(l.hdmi and l.powered and l.drive==-1)
+                    # Messages from outside the back row must be ignored.
+                    session._apply(guest_id,"knock")
+                    assert(not reminded)
+                    for peer in session.people.values():
+                        peer.position=Places.xyz(Places.POINTS.patrol[0])
+                    asked=true
+                    next=now+130
+                elif asked and not reminded:
+                    session.perform("lookout")
+                    next=now+200
+                elif reminded:
                     advance()
                     next += 500
             4:
@@ -109,7 +138,7 @@ func _process(_delta: float) -> bool:
             1,7,13:
                 if Places.near(session.people[session.my_id].position,"usb",-.48):
                     session.wish = Vector2.ZERO
-                    session.perform("take")
+                    perform_step("take")
                     advance()
             2:
                 if l.drive == session.my_id and session.people[1].position.distance_to(session.people[session.my_id].position)<2:
@@ -121,11 +150,11 @@ func _process(_delta: float) -> bool:
                     advance()
             4,10:
                 if l.powered:
-                    session.perform("hdmi")
+                    perform_step("hdmi")
                     advance()
             5,11:
                 if l.hdmi:
-                    session.perform("present")
+                    perform_step("present")
                     advance()
             6,12:
                 if l.round_id == (2 if step==6 else 3):

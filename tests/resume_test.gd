@@ -23,6 +23,8 @@ func exercise() -> void:
         app.session.clock.skip(265)
         app.sim.update_clock()
         app.session.perform("join")
+        app.session.lesson.incident.restore({"index":0,"variant":2,"tried":1})
+        app.sim.quests.begin("seats",{},false)
         app.sim.quests.track("delivery")
         # Test the same exit hook as closing the game window.
         print("SAVE closing process")
@@ -39,6 +41,10 @@ func exercise() -> void:
     ok=ok and q.active("errand") and q.active("delivery") and q.tracked=="delivery"
     ok=ok and day.items.has("parcel") and q.tasks.delivery.remaining>53 and q.tasks.delivery.remaining<=54
     ok=ok and app.session.lesson.members==[1] and app.nav_key=="customer"
+    var incident=app.session.lesson.incident
+    ok=ok and incident.index==0 and incident.variant==2
+    ok=ok and incident.tried==1 and not incident.solved
+    ok=ok and not q.active("seats") and q.can_start("seats") and not day.life.obtained.has("seats")
     ok=ok and day.deliver("customer") and not day.deliver("customer")
     app.dispatch("disconnect")
     for ext in ["",".bak",".tmp"]:

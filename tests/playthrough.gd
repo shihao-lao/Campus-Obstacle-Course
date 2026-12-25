@@ -72,6 +72,9 @@ func click(action: String) -> void:
             break
     if not check(found,"button "+action):
         return
+    await click_at(at)
+
+func click_at(at: Vector2) -> void:
     var motion:=InputEventMouseMotion.new()
     motion.position=at
     motion.global_position=at
@@ -94,6 +97,19 @@ func until(predicate: Callable, label: String, seconds := 18) -> void:
     check(predicate.call(),label)
     await frames(5)
 
+func lesson_action(point: String) -> void:
+    var incident=room.lesson.incident
+    var expected: bool=room.lesson.incident_here(point)
+    await tap(KEY_E)
+    if not expected: return
+    if not check(ui.screen=="incident","event prompt at "+point): return
+    var answer: int=incident.EVENTS[incident.index].cases[incident.variant][1]
+    await snap("incident_"+point)
+    await click("do:pick"+str((answer+1)%3))
+    await until(func():return incident.tried!=0,"incorrect option eliminated")
+    await tap(KEY_1+answer)
+    await until(func():return incident.solved and ui.screen=="","event resolved")
+
 func pair() -> void:
     room.loopback_only = true
     if role=="host":
@@ -112,13 +128,13 @@ func pair() -> void:
     await snap("pair")
     if role=="host":
         await go("usb")
-        await tap(KEY_E)
+        await lesson_action("usb")
     await until(func():return lesson.drive==1,"host carrying USB")
     await go("console")
     if role=="guest":
         await tap(KEY_E)
         await until(func():return lesson.powered,"guest powered projector")
-        await tap(KEY_E)
+        await lesson_action("console")
         await until(func():return lesson.hdmi,"guest switched HDMI")
         await until(func():return lesson.drive==room.my_id,"guest received USB")
         await tap(KEY_E)
@@ -133,7 +149,7 @@ func pair() -> void:
         await go("stage")
         await until(func():return lesson.can_present(room.positions()),"both ready")
         await snap("together")
-        await tap(KEY_E)
+        await lesson_action("stage")
     await until(func():return lesson.completed and ui.screen=="","2-player finish")
     await snap("success")
     check(campus.life.obtained.has("lesson"),"two personal results")
@@ -189,7 +205,8 @@ func visit(dest: String) -> void:
     await click("nav:"+dest)
     await go(dest)
     await tap(KEY_E)
-    check(ui.screen==dest or (dest=="meal" and ui.screen=="challenge") or (dest=="market" and ui.screen=="snap"),dest+" interaction")
+    var screen := "challenge" if dest in ["meal","patrol","seats"] else dest
+    check(ui.screen==("snap" if dest=="market" else screen),dest+" interaction")
     await snap(dest)
 
 func lap() -> void:
@@ -320,6 +337,7 @@ func activities() -> void:
     await click("back")
     await visit("track")
     await lap()
+    await study_games()
     await visit("record")
     check(life.entries.size()==life.obtained.size() and "校园跑圈" in life.entries,"all earned entries selectable")
     await click("act:record:0")
@@ -327,7 +345,7 @@ func activities() -> void:
     check(ui.screen=="record","prevent incomplete selection")
     await click("act:record:"+str(life.entries.find("校园跑圈")))
     await click("act:record:save")
-    check(ui.screen=="result" and life.obtained.size()==(8 if render else 7),"personal portfolio")
+    check(ui.screen=="result" and life.obtained.size()==(10 if render else 9),"personal portfolio")
     await click("back")
     await tap(KEY_E)
     check(life.record_pick.size()==2 and "校园跑圈" in life.saved_entries,"remember portfolio")
@@ -361,6 +379,63 @@ func activities() -> void:
     campus.dispatch("disconnect")
     for ext in ["",".bak",".tmp"]:
         if FileAccess.file_exists(campus.store.path+ext): DirAccess.remove_absolute(campus.store.path+ext)
+
+func study_games() -> void:
+    await visit("patrol")
+    await click_at(campus.runner.active.ACTION.get_center())
+    await click_at(campus.runner.active.button_rect(1).get_center())
+    var watch=campus.runner.active.lesson
+    check(watch.action==1,"mouse selects phone")
+    await tap(KEY_ESCAPE)
+    var frozen: float=watch.elapsed
+    await frames(15)
+    check(watch.elapsed==frozen and room.paused,"pause watch")
+    await tap(KEY_E)
+    var snapped := false
+    while not watch.done():
+        if watch.calling():
+            await tap(KEY_1)
+        elif watch.warning() and watch.action!=0:
+            await tap(KEY_1)
+        elif watch.watching() and not snapped:
+            await snap("patrol_watch")
+            snapped=true
+        elif (not watch.watching() and not watch.warning()
+                and watch.action==0 and watch.diverted<6.0):
+            await tap(KEY_4)
+        await process_frame
+    check(watch.passed() and watch.answered,"patrol goals and roll call")
+    await snap("patrol_end")
+    await tap(KEY_E)
+    check(campus.life.obtained.has("patrol"),"patrol reward")
+    await tap(KEY_E)
+    check(campus.runner.active.practice,"second visit is practice")
+    await tap(KEY_ESCAPE)
+    await tap(KEY_Q)
+    check(ui.screen=="" and not room.paused,"quit practice")
+    await visit("seats")
+    await tap(KEY_E)
+    var race=campus.runner.active.race
+    while not race.available(1) and race.elapsed<9: await process_frame
+    await snap("seat_open")
+    await click_at(campus.runner.active.seat_rect(1).get_center())
+    check(race.seat==1,"take quiet seat")
+    await snap("seat_study")
+    while race.stage!=race.Stage.FINISH:
+        if race.stage==race.Stage.SHELF:
+            await snap("seat_book")
+            await click_at(campus.runner.active.shelf_rect(race.book).get_center())
+        elif absf(race.cursor()-race.center)<.08:
+            await tap(KEY_SPACE)
+        await process_frame
+    check(race.passed(),"get book and finish notes")
+    await snap("seat_end")
+    await tap(KEY_E)
+    check(campus.life.obtained.has("seats"),"seats reward")
+    await tap(KEY_E)
+    check(campus.runner.active.practice,"seats practice")
+    await tap(KEY_BACKSPACE)
+    check(ui.screen=="" and not room.paused,"exit before start")
 
 func delivery() -> void:
     await tap(KEY_TAB)
@@ -410,6 +485,8 @@ func play() -> void:
             return
     await snap("menu")
     await click("help")
+    await click("study_help")
+    await click("help")
     await click("about")
     check(ui.screen=="about","credits loaded")
     await snap("about")
@@ -442,7 +519,7 @@ func play() -> void:
     check(origin.z-campus.player().position.z>.48,"W moves student")
     await go("usb")
     check(Places.nearest(campus.player().position)=="usb","reach desk")
-    await tap(KEY_E)
+    await lesson_action("usb")
     check(room.lesson.drive==1 and not campus.world.device.visible,"E collects USB")
     await tap(KEY_ESCAPE)
     var paused_at: float = room.lesson.elapsed
@@ -459,10 +536,10 @@ func play() -> void:
     await tap(KEY_E)
     check(room.lesson.powered and not room.lesson.hdmi,"no signal with VGA")
     await snap("terminal")
-    await tap(KEY_E)
+    await lesson_action("console")
     check(room.lesson.hdmi and room.lesson.drive==-1,"projector and USB")
     await go("stage")
-    await tap(KEY_E)
+    await lesson_action("stage")
     check(room.lesson.completed and campus.life.obtained.has("lesson") and ui.screen=="","class presentation")
     await snap("success")
     print("Completed in ",room.lesson.elapsed," game seconds")

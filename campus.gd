@@ -77,6 +77,7 @@ func _ready() -> void:
     session.message.connect(on_message)
     session.lesson_changed.connect(on_changed)
     session.roster_changed.connect(refresh)
+    session.classroom_cue.connect(on_classroom_cue)
     get_window().focus_entered.connect(_focus.bind(true))
     get_window().focus_exited.connect(_focus.bind(false))
     home("")
@@ -199,12 +200,21 @@ func save_game() -> void:
     if sim: sim.save(nav,yaw,pitch)
 
 func on_day(slept: bool) -> void:
+    if runner.active and runner.key in ["patrol","seats"]:
+        runner.cancel()
+        ui.toast("新的一天开始了，请重新参加挑战")
     sim.new_day(slept)
     if slept:
         nav=""
         life.active_gate=-1
         if ui.screen=="bed": resume()
     refresh()
+
+func on_classroom_cue(knock: bool) -> void:
+    if runner.active and runner.key=="patrol":
+        runner.active.receive_cue(knock)
+    elif not knock and ui.screen=="" and Places.near(player().position,"patrol"):
+        ui.toast("老师要转身了！按 K 敲桌提醒队友",1.5)
 
 func on_message(text: String) -> void:
     ui.toast(text)
@@ -233,6 +243,7 @@ func on_changed() -> void:
             ui.toast(line+"   ·   %d 人到齐   %.1f 秒" % [l.members.size(),l.elapsed])
         else: ui.toast("同学完成了课堂展示")
     sim.sync_lesson()
+    if ui.screen=="incident": interactions.event_card()
     refresh()
 
 func resume() -> void:
@@ -257,11 +268,12 @@ func activity_card() -> void:
         var state := "课件在宿舍" if l.drive==0 else ("已插入 U 盘" if l.drive==-1 else ("你拿着课件" if l.drive==session.my_id else "队友拿着课件"))
         var display := "投影已就绪" if l.hdmi else ("请调整信号源" if l.powered else "投影待机")
         ui.card("activity","班群   /   早八进度","换到 3 号楼 101",
-            "%s · %s\n参加 %d 人 · 已到讲台 %d 人\n未报名的人可以继续自由活动。" % [state,display,l.members.size(),l.participants_here(session.positions())],
+            "%s · %s\n参加 %d 人 · 已到讲台 %d 人\n%s" % [state,display,l.members.size(),
+                l.participants_here(session.positions()),l.incident.summary()],
             [["cancel_nav","跟随早八路线",1],["map","去别处看看"],["leave","退出本次展示"]])
     else:
         var title := "今天的课换到 3 号楼 101"
-        var desc := "从宿舍公共桌取 U 盘，去教室调好投影。\n参加的同学到齐后，一起上台展示。迟到也可以完成。"
+        var desc: String="从宿舍公共桌取 U 盘，去教室调好投影。\n到齐后一起上台，迟到也可以完成。\n"+l.incident.summary()
         var bottom := "WASD 移动  ·  按住 R 沿路线走  ·  E 互动  ·  J 补报名"
         if session.mode=="host":
             bottom = "房主地址  " + "  /  ".join(local_ips.slice(0,2)) + "   ·   Esc 查看房间"
@@ -298,7 +310,8 @@ func help_panel() -> void:
     mouse(true)
     ui.card("help","按键指南   /   电脑键鼠","逛校园，做点感兴趣的事",
         "WASD 移动 · 鼠标或方向键转视角 · 滚轮调远近\nShift 跑步 · 空格跳跃 · E 互动 · F 交接 U 盘\nTab 手机 · J 早八 · M 地图 · 右键拉近 · Esc 菜单",
-        [["help_back","知道了",1],["about","关于游戏与开源许可"]],"按住 R 跟随路线，松开停下。跑圈需要自己控制。F11 切换全屏。")
+        [["study_help","课堂、抢座与早八事件"],["help_back","知道了",1],["about","关于游戏与开源许可"]],
+        "按住 R 跟随路线，松开停下。跑圈需要自己控制。F11 切换全屏。")
 
 func open_map() -> void:
     mouse(true)
@@ -360,6 +373,10 @@ func dispatch(code: String) -> void:
             get_tree().quit()
         "help":
             help_panel()
+        "study_help":
+            ui.card("study_help","新玩法   /   按 M 选活动，按住 R 跟随路线","到达活动点后按 E",
+                "课堂按 1 听课和答到，板书时按 2–5 做小动作。\n抢座按 1–8 选绿色空位，空格翻页，按 1–3 取书。\n早八按 J 报名，到现场根据线索处理突发事件。",
+                [["help","返回操作说明",1]],"课堂和抢座每日首次通过有奖励。Esc 暂停，Q 放弃。")
         "settings":
             settings_panel()
         "slower","faster":
@@ -529,7 +546,7 @@ func _input(event: InputEvent) -> void:
                 pause_menu()
             elif ui.screen=="help":
                 dispatch("help_back")
-            elif ui.screen=="about":
+            elif ui.screen in ["about","study_help"]:
                 help_panel()
             elif ui.screen in ["confirm","settings"]:
                 pause_menu()
@@ -538,7 +555,11 @@ func _input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
             return
         if ui.screen!="":
-            if event.keycode in [KEY_TAB,KEY_P] and ui.screen=="phone":
+            if ui.screen=="incident" and event.keycode in [KEY_1,KEY_2,KEY_3]:
+                var index: int=event.keycode-KEY_1
+                if session.lesson.incident.selectable(index): session.perform("pick"+str(index))
+                get_viewport().set_input_as_handled()
+            elif event.keycode in [KEY_TAB,KEY_P] and ui.screen=="phone":
                 resume()
                 get_viewport().set_input_as_handled()
             elif event.keycode==KEY_M and ui.screen=="map":
@@ -559,6 +580,9 @@ func _input(event: InputEvent) -> void:
             KEY_J: activity_card()
             KEY_E: interact()
             KEY_F: session.perform("pass")
+            KEY_K:
+                if session.mode!="solo" and Places.near(player().position,"patrol"):
+                    session.perform("knock")
             KEY_SPACE:
                 session.jump = true
                 if player().position.y<.18:

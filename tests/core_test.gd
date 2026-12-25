@@ -50,10 +50,17 @@ func _initialize():
     var store = Storage.new()
     store.path = "user://qa-%s.sav" % Time.get_ticks_usec()
     expect(store.write(data) and store.write(data) and store.write(data),"rotate slot")
+    if errors>0:
+        quit(1)
+        return
     var again = Progress.new(Clock.new())
     again.restore(store.read())
     expect(again.npc.friends.wei==5 and again.quests.tasks.delivery.remaining==49 and again.items.has("parcel"),"save roundtrip")
     var broken := FileAccess.open(store.path,FileAccess.WRITE)
+    if not broken:
+        push_error("FAIL test slot is not writable")
+        quit(1)
+        return
     broken.store_8(42)
     broken.close()
     expect(not store.read().is_empty() and store.recovered,"recover previous slot")

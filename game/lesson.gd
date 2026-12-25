@@ -15,10 +15,12 @@ var completed := false
 var elapsed := 0.0
 var round_id := 1
 var arrival := -1.0
+var incident := preload("res://game/morning_event.gd").new()
 
 func snapshot() -> Dictionary:
     return {"members": members.duplicate(), "drive": drive, "powered": powered,
-        "hdmi": hdmi, "completed": completed, "elapsed": elapsed, "round_id": round_id, "arrival":arrival}
+        "hdmi": hdmi, "completed": completed, "elapsed": elapsed, "round_id": round_id,
+        "arrival":arrival,"incident":incident.snapshot()}
 
 func restore(state: Dictionary) -> void:
     members = state.members
@@ -29,6 +31,10 @@ func restore(state: Dictionary) -> void:
     elapsed = state.elapsed
     round_id = state.round_id
     arrival = state.get("arrival",-1.0)
+    if state.has("incident") or not members.is_empty() or completed:
+        incident.restore(state.get("incident",{}))
+    else:
+        incident.roll()
 
 func advance(delta: float) -> void:
     if not members.is_empty() and not completed:
@@ -43,6 +49,7 @@ func restart() -> void:
     completed = false
     arrival = -1.0
     round_id += 1
+    incident.roll()
 
 func leave(id: int) -> void:
     if id not in members:
@@ -73,6 +80,14 @@ func can_present(locations: Dictionary) -> bool:
     return drive == INSERTED and powered and hdmi and not members.is_empty() \
         and participants_here(locations) == members.size()
 
+func incident_here(point: String) -> bool:
+    if not incident.pending() or completed: return false
+    match point:
+        "usb": return incident.blocks("take") and drive==ON_DESK
+        "console": return incident.blocks("hdmi") and powered
+        "stage": return incident.blocks("present") and drive==INSERTED and powered and hdmi
+    return false
+
 func command(actor: int, action: String, locations: Dictionary) -> String:
     if not locations.has(actor):
         return "当前不在校园内"
@@ -93,6 +108,16 @@ func command(actor: int, action: String, locations: Dictionary) -> String:
     if actor not in members:
         return "先在活动通知里参加早八"
     var pos: Vector3 = locations[actor]
+    if action in ["pick0","pick1","pick2"]:
+        if not incident.pending(): return "事件已处理"
+        var event: Dictionary=incident.EVENTS[incident.index]
+        if not incident_here(event.point) or not Places.near(pos,event.point):
+            return "请先到达事件地点并完成准备"
+        if not incident.check_choice(int(action.right(1))):
+            return "再看一眼线索，换个办法试试"
+        action=event.verb
+    elif incident.blocks(action):
+        return incident.EVENTS[incident.index].prompt
     match action:
         "leave":
             leave(actor)
@@ -146,11 +171,12 @@ func goal(id: int) -> Array:
     if drive == ON_DESK:
         if members.size() > 1 and id != members[0] and not (powered and hdmi):
             return ["console", "先去 3 号楼 101 调好投影"]
-        return ["usb", "在宿舍公共桌拿 U 盘"]
+        return ["usb", "去公共桌搜索 U 盘" if incident_here("usb") else "在宿舍公共桌拿 U 盘"]
     if drive == id:
         return ["console", "去 3 号楼 101 插入 U 盘"]
     if not powered or not hdmi:
+        if incident_here("console"): return ["console","到多媒体台排查投影黑屏"]
         return ["console", "在多媒体台开启投影并选信号源"]
     if drive != INSERTED:
         return ["stage", "到讲台等待队友插盘"]
-    return ["stage", "到讲台右侧开始展示"]
+    return ["stage", "到讲台回答临时提问" if incident_here("stage") else "到讲台右侧开始展示"]

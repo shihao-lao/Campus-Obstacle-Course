@@ -370,6 +370,8 @@ func classroom() -> void:
     beam(Vector3(-38.34,1.27,-24.86),Vector3(-38.34,1.55,-24.68),.02,INK)
     b(-37.04,2.6,-11.76,1.35,.68,.19,INK)
     label(-37.04,2.61,-11.642,"101",.386)
+    b(-42.45,1.23,-15.99,1.48,.47,.08,SEA)
+    label(-42.45,1.23,-15.94,"后排听课",.236)
     for x in [-50.5,-46.4,-43.05,-36.95,-33.6,-29.5]:
         for z in [-20.2,-18.08,-15.96]:
             desk(x,z,2.26)
@@ -412,6 +414,8 @@ func library_hall() -> void:
         b(12+d*.208,.947,-22,.4,.068,.491,CHALK,false,d*.093)
     b(12,1.42,-22.32,2.12,.57,.08,WOOD)
     label(12,1.42,-22.27,"读 书 笔 记",.28)
+    b(14.89,1.35,-16.14,1.57,.49,.08,SEA)
+    label(14.89,1.35,-16.09,"抢 座 区",.245)
 
 func dormitory() -> void:
     facade(10,47.42,27,12.16,5,Color("c58360"),"学 生 公 寓  7",true,-1)
@@ -632,7 +636,7 @@ func walkers() -> void:
         person.target_yaw = PI
 
 func update_props(lesson, track_index: int) -> void:
-    device.visible = lesson.drive == 0
+    device.visible = lesson.drive == 0 and not lesson.incident_here("usb")
     if not scenes.debating:
         projector(lesson)
     checkpoint.visible = track_index > 0
@@ -650,10 +654,14 @@ func projector(lesson) -> void:
     caption.pixel_size=.405/64.0
     if not lesson.powered:
         caption.text = "投影待机"
+    elif lesson.incident_here("console"):
+        caption.text = "无信号   /   检查设备"
     elif not ready:
         caption.text = "VGA   /   无信号"
     elif not loaded:
         caption.text = "HDMI   /   等待 U 盘"
+    elif lesson.incident_here("stage"):
+        caption.text = "随堂提问   /   哪队更快？"
     elif lesson.completed:
         caption.text = "谢谢大家！"
     else:

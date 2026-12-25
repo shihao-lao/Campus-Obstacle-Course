@@ -5,7 +5,8 @@ extends RefCounted
 const Places = preload("res://game/places.gd")
 const RECORDS = {
     "lesson":"小组展示","meal":"食堂观察","books":"自习笔记","stage":"课堂答辩",
-    "exam":"期末测验","track":"校园跑圈","club":"摄影社采风","record":"综测整理"
+    "exam":"期末测验","track":"校园跑圈","club":"摄影社采风","record":"综测整理",
+    "seats":"图书馆抢座","patrol":"课堂躲巡视"
 }
 const EXAM = [
     ["抽样", "想知道午餐时哪个窗口最快，哪种方案更可信？",["同一时段，多次计时","听室友说哪个快","只挑队伍最短的一天"],0,"同一时段多次记录，能减少偶然波动。"],

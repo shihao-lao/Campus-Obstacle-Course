@@ -2,6 +2,7 @@ extends RefCounted
 
 const Places = preload("res://game/places.gd")
 const HINTS = {"meal":"找刘姨打饭","books":"整理调查笔记","exam":"参加三题小测","club":"摄影社招新",
+    "patrol":"课堂躲巡视","seats":"图书馆抢座",
     "track":"开始校园跑","market":"在夜市拍照","record":"整理个人综测","bed":"上床休息",
     "roommate":"和张伟聊聊","pickup":"查看兼职订单","usb":"拿 U 盘，参加展示",
     "stage":"参加课堂答辩","console":"查看班群通知"}
@@ -28,10 +29,40 @@ func defending() -> bool:
     var s=app.session
     return app.nav=="stage" or s.lesson.completed or s.my_id not in s.lesson.members or app.sim.quests.tracked=="defense"
 
+func event_at(key: String) -> bool:
+    var s=app.session
+    if not s.lesson.incident_here(key): return false
+    if key=="usb": return true
+    if s.my_id not in s.lesson.members: return false
+    if key=="stage": return not defending()
+    return terminal_action()=="hdmi"
+
+func event_card() -> void:
+    var l=app.session.lesson
+    if not l.incident.pending() or l.completed or app.session.my_id not in l.members:
+        app.resume()
+        return
+    var incident=l.incident
+    var row: Dictionary=incident.EVENTS[incident.index]
+    var options := []
+    for i in row.options.size():
+        if incident.selectable(i):
+            options.append(["do:pick"+str(i),str(i+1)+"    "+row.options[i]])
+    options.append(["back","稍后处理"])
+    var clue: String=row.cases[incident.variant][0]
+    var detail := "按数字键或点击选项，答错可以重试。"
+    if app.session.mode!="solo": detail="按数字键或点击选项，队友也可以帮忙。"
+    if incident.tried: detail="已排除错误选项，再试一次。"
+    app.mouse(true)
+    app.ui.card("incident","早八突发   /   "+Places.POINTS[row.point][1],row.name,clue,options,detail)
+
 func hint(key: String) -> String:
     var s=app.session
     var l=s.lesson
     var q=app.sim.quests
+    if event_at(key): return l.incident.EVENTS[l.incident.index].prompt
+    if key in ["patrol","seats"] and not q.can_start(key):
+        return HINTS[key]+"（今日已得分，继续练习）"
     if key=="usb":
         if l.drive!=0 or l.completed: return "查看早八进度"
         if s.my_id in l.members: return "拿起小组 U 盘"
@@ -63,6 +94,16 @@ func interact() -> void:
     if app.life.active_gate>0:
         ui.toast("沿着跑道经过所有标记 · 按 M 可退出跑圈")
         return
+    if event_at(key):
+        app.nav=""
+        if s.my_id not in l.members:
+            s.perform("join")
+            if s.my_id not in l.members:
+                ui.toast("已请求报名，加入后再按 E 搜索")
+                return
+        q.track("lesson")
+        event_card()
+        return
     match key:
         "usb":
             if l.drive==0 and not l.completed:
@@ -81,6 +122,7 @@ func interact() -> void:
             if defending(): app.runner.start(app,"defense")
             else: s.perform("present")
         "meal": app.runner.start(app,"meal")
+        "patrol","seats": app.runner.start(app,key)
         "bed": bed()
         "roommate":
             app.nav=""

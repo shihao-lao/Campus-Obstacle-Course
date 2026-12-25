@@ -61,6 +61,12 @@ func _init() -> void:
     check(lesson.completed, "guest reset denied")
     lesson.command(1, "restart", pos)
     check(not lesson.completed and lesson.members.is_empty() and lesson.drive == 0, "reset")
+    # A pre-update save should not gain a new requirement halfway to the stage.
+    var old_state := lesson.snapshot()
+    old_state.erase("incident")
+    old_state.members=[7]
+    lesson.restore(old_state)
+    check(not lesson.incident.pending(),"legacy lesson continues unchanged")
     lesson.command(7, "join", pos)
     pos[7] = desk
     lesson.command(7, "take", pos)

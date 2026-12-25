@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const MapView = preload("res://game/map_view.gd")
 const Places = preload("res://game/places.gd")
+const Activities = preload("res://game/activities.gd")
 const INK = Color("143934")
 const DEEP = Color("103735f0")
 const TEAL = Color("087961")
@@ -207,7 +208,8 @@ func home(note := "",has_save := false) -> void:
     txt(overlay,"沙湖畔   /   校园生活",146,81,315,49,20,AQUA,true)
     txt(overlay,"下课去哪儿？",74,148,529,99,68,WHITE,true)
     panel(overlay,80,260,67,5,GOLD,3)
-    txt(overlay,"赶一场早八，或和朋友逛逛校园。",80,277,523,45,23,WHITE)
+    txt(overlay,"早八突发事件、课堂躲巡视、图书馆抢座",80,277,523,45,23,WHITE)
+    txt(overlay,"进校后按 J 看班群，按 M 选活动。",80,322,523,29,16,AQUA)
     if has_save:
         button(overlay,"continue","继续游戏",80,367,216,62,2,23)
         button(overlay,"new_slot","重新开始",308,367,140,62,4,19)
@@ -276,7 +278,8 @@ func map_screen(records: Dictionary, in_lesson: bool, finished: bool) -> void:
     shade()
     var page := panel(overlay,76,43,1128,634,PAPER,22,10)
     txt(page,"去哪儿？",29,13,200,59,30,INK,true)
-    txt(page,"选择地点导航   ·   活动记录  %d / 8" % records.size(),197,21,500,50,17,DARK_TEXT)
+    var progress := "选择地点导航   ·   活动记录  %d / %d" % [records.size(),Activities.RECORDS.size()]
+    txt(page,progress,197,21,500,50,17,DARK_TEXT)
     button(page,"cancel_nav","取消导航",831,18,138,41,2,17)
     button(page,"back","返回  M",984,18,114,41,0,17)
     large_map = MapView.new()
@@ -291,9 +294,9 @@ func map_screen(records: Dictionary, in_lesson: bool, finished: bool) -> void:
         var badge: String = "lesson" if item[0]=="usb" else item[0]
         var selected: bool = item[0]==active_nav or (item[0]=="track" and active_nav=="gate")
         var title: String = ("✓  " if records.has(badge) else "") + item[1]
-        button(page,"nav:"+item[0],title,724+(i%2)*192,86+int(i/2.0)*52,181,44,
+        button(page,"nav:"+item[0],title,724+(i%2)*192,86+int(i/2.0)*47,181,41,
             1 if selected else 0,18)
-    var box = panel(page,724,408,373,168,Color("e5ecda"),15)
+    var box = panel(page,724,425,373,151,Color("e5ecda"),15)
     txt(box,"现在的目的地",18,15,335,31,16,TEAL,true)
     var copy := "还没选好也没关系。可以先逛一逛，靠近物品时按 E 互动。"
     for item in Places.MAP:

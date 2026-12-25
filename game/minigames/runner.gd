@@ -1,6 +1,8 @@
 extends RefCounted
 
 const SCENES = {
+    "patrol":preload("res://game/minigames/patrol/patrol.tscn"),
+    "seats":preload("res://game/minigames/library/library.tscn"),
     "meal":preload("res://game/minigames/cafeteria/cafeteria.tscn"),
     "defense":preload("res://game/minigames/defense/defense.tscn")
 }
@@ -30,7 +32,11 @@ func start(app,id: String) -> void:
     active.abandoned.connect(cancel)
     active.sound.connect(app.audio.play)
     active.stage_changed.connect(stage)
-    active.begin(app.ui,app.sim.data_for(id))
+    if id=="patrol" and app.session.mode!="solo":
+        active.classroom_action.connect(app.session.perform)
+    var data: Dictionary=app.sim.data_for(id)
+    data.practice=ticket==0
+    active.begin(app.ui,data)
 
 func stage(data: Dictionary) -> void:
     game.world.scenes.slide(game.world,data)

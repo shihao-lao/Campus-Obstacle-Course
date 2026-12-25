@@ -7,7 +7,7 @@ const Places = preload("res://game/places.gd")
 const Student = preload("res://game/student.gd")
 const PORT = 23816
 const Clock = preload("res://game/core/time_manager.gd")
-const PROTOCOL = 3
+const PROTOCOL = 4
 const SNAPSHOT_STEP = 1.0 / 30.0
 const TIMEOUT = 9.0
 
@@ -18,6 +18,7 @@ signal day_changed(slept: bool)
 signal message(text: String)
 signal lesson_changed
 signal roster_changed
+signal classroom_cue(knock: bool)
 
 var lesson := Lesson.new()
 var clock := Clock.new()
@@ -73,6 +74,7 @@ func start(kind: String, address := "") -> void:
     mode = kind
     my_id = 1
     lesson = Lesson.new()
+    if mode!="guest": lesson.incident.roll()
     clock = Clock.new()
     reset_input()
     if mode != "solo":
@@ -224,6 +226,9 @@ func request(action: String, round_id: int) -> void:
     _apply(id,action)
 
 func _apply(id: int, action: String) -> void:
+    if action in ["lookout","knock"]:
+        classroom_message(id,action=="knock")
+        return
     if action=="sleep":
         vote_sleep(id)
         return
@@ -250,6 +255,21 @@ func _apply(id: int, action: String) -> void:
         if mode == "host" and people.size()>1:
             notify_guest.rpc(result if id!=1 else "队友 · " + result)
     _broadcast(reset)
+
+# Short-lived cues never mutate lesson progress or a peer's personal scores.
+func classroom_message(id: int,knock: bool) -> void:
+    if people.size()!=2 or not people.has(id): return
+    for actor in people.values():
+        if not Places.near(actor.position,"patrol"): return
+    if id==my_id:
+        receive_cue.rpc(knock,lesson.round_id)
+    else:
+        classroom_cue.emit(knock)
+
+@rpc("authority","call_remote","reliable")
+func receive_cue(knock: bool,round_id: int) -> void:
+    if active and mode=="guest" and round_id==lesson.round_id:
+        classroom_cue.emit(knock)
 
 func _broadcast(reset := false) -> void:
     actors_reset = reset

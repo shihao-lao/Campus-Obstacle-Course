@@ -71,7 +71,8 @@ func load_slot() -> bool:
     loaded_pitch=look[1]
     if data.get("nav","") in Places.POINTS: loaded_nav=data.nav
     # Pending attempts reopen at the interaction point, with no charge or score.
-    if quests.active("meal"): quests.cancel("meal")
+    for id in ["meal","patrol","seats"]:
+        if quests.active(id): quests.cancel(id)
     # Defense has no partial score and can be restarted from the lectern.
     return true
 
@@ -169,7 +170,15 @@ func data_for(key: String) -> Dictionary:
     return result
 
 func complete_challenge(key: String,ticket: int,data: Dictionary) -> void:
-    if key=="meal":
+    if key in ["patrol","seats"]:
+        if ticket==0:
+            message.emit("练习结束 · 今日奖励已领取")
+        elif data.passed:
+            if settle(key,ticket,data.extra,"",data.line):
+                life.award(key)
+        elif quests.active(key) and quests.tasks[key].ticket==ticket:
+            quests.cancel(key,"未通过 · 按 E 可以再试")
+    elif key=="meal":
         if serve_meal(ticket,data.food,data.ratio,data.grade,data.reply):
             life.interval_a=data.intervals[0]
             life.interval_b=data.intervals[1]
