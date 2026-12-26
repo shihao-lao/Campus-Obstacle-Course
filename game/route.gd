@@ -10,7 +10,7 @@ var dots := []
 var pin: Node3D
 
 func setup(world: Node3D) -> void:
-    grid.region = Rect2i(-74,-56,149,113)
+    grid.region = Rect2i(-232,-192,465,385)
     grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
     grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
     grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
@@ -32,9 +32,6 @@ func setup(world: Node3D) -> void:
             var start := Vector2i((center-extent).ceil())
             var end := Vector2i((center+extent).floor())
             grid.fill_solid_region(Rect2i(start,end-start+Vector2i.ONE).intersection(grid.region))
-    # Prefer the main aisle inside the lecture room and library.
-    for x in [-53,-38,-1,14]:
-        grid.fill_solid_region(Rect2i(x,-21,12,7))
     for n in 32:
         var dot = world.dynamic(world,"tube",Vector3.ZERO,Vector3(.21,.039,.21),Color("ffb338"))
         dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

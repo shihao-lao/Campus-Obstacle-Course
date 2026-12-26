@@ -1,35 +1,38 @@
 extends RefCounted
 
+const Plan = preload("res://game/data/campus_plan.gd")
+
 # 世界 x 和 z 坐标也供平面地图、导航与房主判定使用。地面一单位为一米。
-const SPAWN = Vector3(8.8, 0, 48.05)
-const STAGE = Vector2(-40, -23.8)
-const STAGE_RADIUS = 4.4
-const CAMPUS_LIMIT = Vector2(74, 56)
+# 坐标按湖北大学平面示意图的像素位置换算，北为 -Z。
+const SPAWN = Vector3(71.01, 0, -36.03)
+const STAGE = Vector2(-86.72, -116.62)
+const STAGE_RADIUS = 2.20
+const CAMPUS_LIMIT = Vector2(228, 188)
 const POINTS = {
-    "usb": [Vector2(8, 32.7), "宿舍公共桌", 2.55],
-    "console": [Vector2(-41.8, -24.4), "多媒体台", 2.65],
-    "stage": [Vector2(-38.1, -24.0), "课堂展示", 2.7],
-    "meal": [Vector2(-44, 25.25), "嘉会园打饭窗口", 4.05],
-    "pickup": [Vector2(-36, 15), "嘉会园取餐柜", 2.85],
-    "bed": [Vector2(6.1, 47.8), "宿舍床铺", 2.95],
-    "roommate": [Vector2(14.2, 46.2), "室友张伟", 2.75],
-    "customer": [Vector2(5.85, -9.5), "图书馆 · 林同学", 2.5],
-    "dorm_drop": [Vector2(3.8, 38.5), "7 栋 · 孙姨", 2.5],
-    "sports_drop": [Vector2(42.5, 5.5), "体育场 · 体育委员", 2.5],
-    "books": [Vector2(12, -21.7), "图书馆自习区", 3.8],
-    "seats": [Vector2(12, -15.9), "图书馆抢座", 2.35],
-    "patrol": [Vector2(-40, -16.0), "101 教室后排", 2.4],
-    "exam": [Vector2(-40, -34), "5 号楼 · 随堂测验", 3.3],
-    "club": [Vector2(-15.5, 5.8), "求索广场 · 招新", 3.5],
-    "track": [Vector2(49, 2), "2 号体育场", 3.2],
-    "market": [Vector2(48, 28), "后街夜市", 4.2],
-    "record": [Vector2(14, 38), "宿舍 7 栋 · 综测", 3.0]
+    "usb": [Vector2(73.11, -46.58), "宿舍公共桌", 2.55],
+    "console": [Vector2(-87.62, -116.92), "多媒体台", 2.35],
+    "stage": [Vector2(-85.77, -116.72), "课堂展示", 2.4],
+    "meal": [Vector2(-83.75, -19.86), "嘉会园打饭窗口", 4.05],
+    "pickup": [Vector2(-73.39, -20.71), "嘉会园取餐柜", 2.85],
+    "bed": [Vector2(69.22, -36.67), "宿舍床铺", 2.95],
+    "roommate": [Vector2(74.99, -36.35), "室友张伟", 2.75],
+    "customer": [Vector2(71.03, -80.78), "图书馆 · 林同学", 2.5],
+    "dorm_drop": [Vector2(74.03, -44.50), "7 栋 · 孙姨", 2.5],
+    "sports_drop": [Vector2(183.82, -90.40), "体育场 · 体育委员", 2.5],
+    "books": [Vector2(76.26, -91.16), "图书馆自习区", 3.8],
+    "seats": [Vector2(76.26, -86.22), "图书馆抢座", 2.35],
+    "patrol": [Vector2(-86.72, -112.72), "101 教室后排", 2.2],
+    "exam": [Vector2(-63.36, -148.60), "5 号楼 · 随堂测验", 3.3],
+    "club": [Vector2(28.32, -82.32), "求索广场 · 招新", 3.5],
+    "track": [Vector2(183.82, -95.81), "2 号体育场", 3.2],
+    "market": [Vector2(183.68, 26.24), "后街夜市", 4.2],
+    "record": [Vector2(76.27, -41.95), "宿舍 7 栋 · 综测", 3.0]
 }
 const ROUTE = [
-    Vector2(49, 2), Vector2(62.44, -3.56), Vector2(68, -17),
-    Vector2(68, -24), Vector2(62.44, -37.44), Vector2(49, -43),
-    Vector2(35.56, -37.44), Vector2(30, -24), Vector2(30, -17),
-    Vector2(35.56, -3.56), Vector2(49, 2)
+    Vector2(183.82, -95.81), Vector2(186.84, -87.65), Vector2(183.29, -76.60),
+    Vector2(174.54, -66.88), Vector2(163.92, -62.20), Vector2(155.48, -64.36),
+    Vector2(152.46, -72.52), Vector2(156.00, -83.57), Vector2(164.76, -93.29),
+    Vector2(175.38, -97.97), Vector2(183.82, -95.81)
 ]
 
 # 可自由导航的活动。配送收件人只在接单后标记。
@@ -76,17 +79,21 @@ static func in_stage(pos: Vector3) -> bool:
     return plane(pos).distance_to(STAGE) < STAGE_RADIUS and absf(pos.y) < 2.4
 
 static func spawn(slot: int) -> Vector3:
-    return SPAWN + Vector3(slot * 1.6, 0, 0)
+    var axis := Vector2(cos(deg_to_rad(14.27)), sin(deg_to_rad(14.27)))
+    return SPAWN + Vector3(axis.x, 0, axis.y) * slot * 1.4
 
 static func area(pos: Vector2) -> String:
-    if pos.x > 26:
-        return "2 号体育场" if pos.y < 7 else "后街夜市"
-    if pos.x < -28:
-        if pos.y < -30:
-            return "5 号教学楼"
-        return "3 号教学楼" if pos.y < 2 else "嘉会园"
-    if pos.y > 25:
-        return "宿舍 7 栋"
-    if pos.x > -4 and pos.y < -9:
-        return "图书馆"
-    return "求索广场" if pos.y < 9 else "校园步道"
+    var best := INF
+    var chosen := "校园步道"
+    for building in Plan.BUILDINGS:
+        var d: float = pos.distance_to(building.c)
+        var reach: float = maxf(building.size.x, building.size.y) * 0.55 + 6.0
+        if d < best and d <= reach:
+            best = d
+            chosen = building.name
+    for track in Plan.TRACKS:
+        var d: float = pos.distance_to(track.c)
+        if d < best and d <= maxf(track.size.x, track.size.y) * 0.62:
+            best = d
+            chosen = track.name
+    return chosen

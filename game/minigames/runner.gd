@@ -44,8 +44,8 @@ func stage(data: Dictionary) -> void:
     game.player().model.hide()
     var camera: Camera3D=game.camera
     camera.fov=43
-    camera.position=Vector3(-39.9,1.82,-20.87)
-    camera.look_at(Vector3(-39.54 if data.mentor>=0 else -37.94,1.18,-25.75))
+    camera.position=Vector3(-90.0,1.82,-116.18)
+    camera.look_at(Vector3(-89.73 if data.mentor>=0 else -88.51,1.18,-119.89))
 
 func capture(locked: bool) -> void:
     game.mouse(not locked)

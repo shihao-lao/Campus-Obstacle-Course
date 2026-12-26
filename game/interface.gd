@@ -309,7 +309,7 @@ func map_screen(records: Dictionary, in_lesson: bool, finished: bool) -> void:
     if active_nav=="console":
         copy = "去 3 号楼 101 的多媒体台，插入 U 盘并调好投影。"
     paragraph(box,copy,18,50,333,100,18,INK)
-    txt(page,"深绿箭头是你   ·   金色圆点是队友   ·   橙线是建议路线",28,578,668,52,15,DARK_TEXT)
+    txt(page,"楼名标在对应位置   ·   滚轮缩放   ·   橙线是建议路线",28,578,668,52,15,DARK_TEXT)
 
 func _make_hud() -> void:
     var bar = panel(hud,942,23,314,90,DEEP,18,5)

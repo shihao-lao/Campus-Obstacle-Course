@@ -89,8 +89,8 @@ func _process(_delta: float) -> bool:
                     advance()
             2:
                 if l.drive == 1:
-                    session.people[1].position = Vector3(-41,0,-23)
-                    session.people[guest_id].position = Vector3(-39.9,0,-24)
+                    session.people[1].position = Vector3(-90.84,0,-117.80)
+                    session.people[guest_id].position = Vector3(-90.00,0,-118.56)
                     session.perform("insert")
                     advance()
             3:
@@ -117,7 +117,7 @@ func _process(_delta: float) -> bool:
                     advance()
                     next += 500
                 elif l.drive==guest_id:
-                    session.people[guest_id].position = Vector3(-40,0,-23.95)
+                    session.people[guest_id].position = Vector3(-90.08,0,-118.52)
             6:
                 session.perform("restart")
                 session.perform("join")

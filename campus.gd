@@ -60,7 +60,7 @@ func _ready() -> void:
     route.setup(world)
     add_child(camera)
     camera.near = .09
-    camera.far = 340
+    camera.far = 820
     camera.fov = 65
     camera.current = true
     session.name = "Room"

@@ -43,72 +43,70 @@ func nameplate(w,p,caption: String) -> Label3D:
     return tag
 
 func populate(w) -> void:
-    Dorm.furnish(w)
-    wei=person(w,14.25,46.08,2,0,true)
+    wei=person(w,74.99,-36.35,2,deg_to_rad(14.27),true)
     nameplate(w,wei,"室友  张伟").position.y=1.99
     cafeteria(w)
     classroom(w)
     delivery(w)
     for i in 5:
-        var seller=person(w,38+5*i,22.52,1+i,PI)
+        var seller=person(w,173.68+5*i,25.04,1+i,PI)
         seller.arms[1].rotation.x=.9
-    for marker in [[-42,3.2,11],[10,3.2,38],[49,3.2,28],[42,3.2,28],[56,3.2,28],[-16,3.2,5],[11,3.2,-10],[-40,3.2,-9],[0,3.2,18]]:
+    for marker in [[-83,3.2,-18],[73,3.2,-44],[184,3.2,28],[170,3.2,-90],[28,3.2,-74],[-86,3.2,-110],[76,3.2,-84]]:
         w.cycle.lantern(w,Vector3(marker[0],marker[1],marker[2]),9.0)
 
 func cafeteria(w) -> void:
-    for x in [-46.6,-41.4]:
-        var cook=person(w,x,26.93,5,0)
+    for spot in [Vector2(-85.85, -20.75), Vector2(-83.03, -17.69)]:
+        var x: float = spot.x
+        var cook=person(w, x, spot.y, 5, deg_to_rad(47.35))
         cook.piece(cook.head,"tube",Vector3(0,.27,.018),Vector3(.56,.24,.58),CREAM)
         cook.piece(cook.head,"ball",Vector3(0,.41,.018),Vector3(.67,.28,.71),Color.WHITE)
         cook.piece(cook.model,"box",Vector3(0,1,-.184),Vector3(.367,.51,.058),CREAM)
-        if x< -44: aunt=cook
+        if x < -84.4: aunt=cook
         for j in 5:
             var cx: float=x-1.35+.67*j
-            w.b(cx,1.29,25.89,.47,.08,.42,CREAM)
+            w.b(cx,1.29,spot.y-0.53,.47,.08,.42,CREAM,false,deg_to_rad(47.35))
             for k in 9:
-                w.b(cx+sin(k*3.8)*.14,1.365+cos(k)*.024,25.89+cos(k)*.14,.11,.11,.12,[TEAL,ORANGE,GOLD][(j+k%2)%3],false,k*.44)
-        var price := "红烧肉  ¥12       番茄炒蛋  ¥5" if x< -44 else "热干面  ¥6       包子  ¥3"
-        w.b(x,.72,25.48,3.82,.58,.078,TEAL)
-        w.label(x,.72,25.43,price,.195,CREAM,PI)
-    for x in [-54.5,-50.8,-36.97,-33.7]:
-        for z in [20.9,24.27,27.61]:
-            w.desk(x,z,2.39)
-            for s in [-.55,.55]:
-                w.chair(x+s,z+.62)
-            w.b(x-.55,.884,z,.59,.052,.41,Color("95bdbb"))
-            w.cylinder(Vector3(x-.53,.976,z),.145,.135,CREAM)
-        person(w,x-.55,24.89,roundi(absf(x)),0,true)
-    w.indoor_light(Vector3(-43.75,3.56,26))
-    w.label(-44,3.68,28.96,"光 盘 行 动    /    按 需 取 餐",.39,CREAM,PI)
+                w.b(cx+sin(k*3.8)*.14,1.365+cos(k)*.024,spot.y-0.53+cos(k)*.14,.11,.11,.12,[TEAL,ORANGE,GOLD][(j+k%2)%3],false,k*.44)
+        var price := "红烧肉  ¥12       番茄炒蛋  ¥5" if x < -84.4 else "热干面  ¥6       包子  ¥3"
+        w.b(x,.72,spot.y-0.94,3.82,.58,.078,TEAL,false,deg_to_rad(47.35))
+        w.label(x,.72,spot.y-0.99,price,.195,CREAM,PI+deg_to_rad(47.35))
+    for seat in [Vector2(-86.89,-28.39), Vector2(-84.40,-25.68), Vector2(-75.10,-15.55), Vector2(-72.90,-13.16)]:
+        for step in [-1.6, 0.0, 1.6]:
+            var at: Vector2 = seat + Vector2(cos(deg_to_rad(47.35)), sin(deg_to_rad(47.35))) * step
+            w.desk(at.x, at.y, 2.39)
+            w.chair(at.x, at.y + 0.62)
+        person(w, seat.x, seat.y, roundi(absf(seat.x)), deg_to_rad(47.35), true)
+    w.indoor_light(Vector3(-83.40, 3.56, -20.20))
+    w.label(-85.94, 3.68, -17.85, "光 盘 行 动    /    按 需 取 餐", .39, CREAM, PI + deg_to_rad(47.35))
 
 func delivery(w) -> void:
-    w.b(-36,.67,15.75,3.61,1.34,1.08,TEAL,true)
-    w.b(-36,1.38,15.75,3.72,.09,1.14,CREAM)
-    w.label(-36,.89,15.18,"校 园 跑 腿",.37,CREAM,PI)
-    w.label(-36,.39,15.18,"取餐柜   01   /   02   /   03",.2,GOLD,PI)
+    w.b(-73.83,.67,-20.30,3.61,1.34,1.08,TEAL,true,deg_to_rad(47.35))
+    w.b(-73.83,1.38,-20.30,3.72,.09,1.14,CREAM,false,deg_to_rad(47.35))
+    w.label(-73.83,.89,-20.80,"校 园 跑 腿",.37,CREAM,PI+deg_to_rad(47.35))
+    w.label(-73.83,.39,-20.80,"取餐柜   01   /   02   /   03",.2,GOLD,PI+deg_to_rad(47.35))
     for k in 3:
-        var x := -37.23+k*.589
-        w.b(x,1.61,15.64,.451,.36,.45,GOLD)
-        w.b(x,1.79,15.64,.47,.07,.47,CREAM)
-        w.b(x,1.63,15.40,.29,.17,.012,ORANGE)
-    var vendor=person(w,-34.8,16.66,1,0)
+        var x := -74.70+k*.589
+        w.b(x,1.61,-20.40,.451,.36,.45,GOLD)
+        w.b(x,1.79,-20.40,.47,.07,.47,CREAM)
+        w.b(x,1.63,-20.64,.29,.17,.012,ORANGE)
+    var vendor=person(w,-73.71,-19.10,1,deg_to_rad(47.35))
     nameplate(w,vendor,"取餐  周师傅")
-    var visitor=person(w,5.85,-9.5,3,PI)
+    var visitor=person(w,71.03,-80.78,3,PI)
     nameplate(w,visitor,"林同学")
     visitor.arms[1].rotation.x=1.13
     visitor.piece(visitor.arms[1],"box",Vector3(0,-.46,.1),Vector3(.28,.41,.086),ORANGE)
-    var matron=person(w,3.8,38.82,9,0)
-    w.desk(3.8,39.6,2.0)
+    var matron=person(w,73.97,-44.28,9,deg_to_rad(14.27))
+    w.desk(73.97,-43.50,2.0)
     nameplate(w,matron,"宿管  孙姨")
-    var runner=person(w,42.5,5.51,4,PI)
+    var runner=person(w,183.82,-90.40,4,PI)
     nameplate(w,runner,"体育委员")
-    w.b(42.5,.398,4.53,3.03,.19,.64,CREAM,true)
+    w.b(183.82,.398,-91.38,3.03,.19,.64,CREAM,true)
     for k in [-1.17,1.17]:
-        w.b(42.5+k,.16,4.53,.137,.32,.46,INK)
-    w.part("ball",Vector3(43.4,.7,4.53),Vector3(.42,.42,.42),ORANGE)
+        w.b(183.82+k,.16,-91.38,.137,.32,.46,INK)
+    w.part("ball",Vector3(184.72,.7,-91.38),Vector3(.42,.42,.42),ORANGE)
 
 func classroom(w) -> void:
-    teacher=person(w,-39.7,-25.72,3,PI)
+    teacher=person(w,-86.57,-117.58,3,PI)
     teacher.scale=Vector3.ONE*1.11
     teacher_tag=nameplate(w,teacher,"答辩老师")
     teacher_tag.position.y=2.35
@@ -122,21 +120,21 @@ func classroom(w) -> void:
     teacher.piece(teacher.head,"box",Vector3(0,0,-.245),Vector3(.05,.011,.011),INK)
     teacher.piece(teacher.arms[1],"box",Vector3(0,-.47,-.12),Vector3(.37,.53,.041),CREAM)
     teacher.arms[1].rotation.x=1.24
-    for seat in [[-43.6,-19.56],[-46.95,-19.56],[-36.4,-19.56],[-33.05,-19.56],[-42.5,-17.44],[-37.5,-17.44]]:
+    for seat in [[-88.52,-114.50],[-90.19,-114.50],[-84.92,-114.50],[-83.25,-114.50],[-87.97,-113.44],[-85.47,-113.44]]:
         audience.append(person(w,seat[0],seat[1],audience.size()+1,0,true))
-    w.b(-40,4.12,-20.45,.091,.87,.09,INK)
-    w.b(-40,3.64,-20.45,.81,.26,.56,CREAM)
-    w.b(-39.81,3.64,-20.758,.22,.19,.111,INK)
+    w.b(-86.72,4.12,-114.94,.091,.87,.09,INK)
+    w.b(-86.72,3.64,-114.94,.81,.26,.56,CREAM)
+    w.b(-86.58,3.64,-115.18,.22,.19,.111,INK)
 
 func slide(w,data: Dictionary) -> void:
     if "slide" not in data: return
     debating=true
     teacher_tag.hide()
     w.display.material_override=w.material(TEAL)
-    w.caption.position=Vector3(-39.76,2.64,-27.255)
+    w.caption.position=w.class_caption+Vector3(0.18,-0.02,0)
     w.caption.pixel_size=.274/64.0
     w.caption.text=data.slide if data.mentor>=0 else "排队调查"
-    if data.mentor<0: w.caption.position.x=-39.45
+    if data.mentor<0: w.caption.position.x=w.class_caption.x+0.42
     reaction=data.reaction
     move_time=1.25
     if data.laugh: laughter=1.8

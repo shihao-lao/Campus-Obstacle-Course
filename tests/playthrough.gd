@@ -7,7 +7,7 @@ var campus
 var ui
 var room
 var render := false
-var frame_limit := 41000
+var frame_limit := 90000
 var total := 0
 var role := "solo"
 var failed := false
@@ -19,7 +19,7 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
     frame_limit -= 1
-    if frame_limit<=0 or (started>0 and Time.get_ticks_msec()-started > 200000):
+    if frame_limit<=0 or (started>0 and Time.get_ticks_msec()-started > 420000):
         push_error("Playthrough timeout")
         quit(2)
     return false
@@ -181,7 +181,7 @@ func go(dest: String) -> void:
     key(KEY_R,true)
     key(KEY_SHIFT,true)
     var prev: Vector3 = actor.position
-    for n in 2300:
+    for n in 5600:
         await physics_frame
         if Places.nearest(actor.position)==dest and Places.near(actor.position,dest,-.46):
             break
