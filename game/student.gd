@@ -175,7 +175,7 @@ func simulate(wish: Vector2, sprint: bool, jumping: bool, delta: float, fed: boo
     if speed > .2:
         target_yaw = atan2(-velocity.x,-velocity.z)
     if position.y < -4:
-        position = Vector3(8,0.1,35.6)
+        position = Vector3(73.68,0.1,-46.06)
         velocity = Vector3.ZERO
 
 func pose(delta: float, air: bool) -> void:

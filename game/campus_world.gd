@@ -1,7 +1,9 @@
 extends "res://game/kit.gd"
 
 const Places = preload("res://game/places.gd")
+const Plan = preload("res://game/data/campus_plan.gd")
 const Student = preload("res://game/student.gd")
+const Dorm = preload("res://game/world/dorm.gd")
 const INK = Color("233e4c")
 const SEA = Color("176b66")
 const CHALK = Color("fff5d9")
@@ -27,6 +29,18 @@ var club_banner: Label3D
 var idle_time := 0.0
 var scenes := preload("res://game/world/campus_life.gd").new()
 var cycle := preload("res://game/world/daylight.gd").new()
+var map_scale := 1.0
+var map_yaw := 0.0
+var map_from := Vector2.ZERO
+var map_to := Vector2.ZERO
+var class_caption := Vector3(-40, 2.66, -27.25)
+var plan_shell := false
+var hollow := {
+    "图书馆": Vector2(73.12, -68.40),
+    "宿舍7栋": Vector2(72.98, -40.37),
+    "嘉会园": Vector2(-79.72, -23.57),
+    "后街夜市": Vector2(183.68, 17.20)
+}
 
 func b(x,y,z,w,h,d,col,hit := false,yaw := 0.0) -> void:
     box(Vector3(x,y,z), Vector3(w,h,d), col, hit, yaw)
@@ -34,19 +48,90 @@ func b(x,y,z,w,h,d,col,hit := false,yaw := 0.0) -> void:
 func label(x,y,z,s,size,ink = CHALK, angle = 0.0) -> Label3D:
     return text3d(Vector3(x,y,z),s,size,ink,angle)
 
+func use_map(from: Vector2, to: Vector2, scale: float, yaw := 0.0) -> void:
+    map_from = from
+    map_to = to
+    map_scale = scale
+    map_yaw = yaw
+
+func clear_map() -> void:
+    map_scale = 1.0
+    map_yaw = 0.0
+    map_from = Vector2.ZERO
+    map_to = Vector2.ZERO
+
+func spun(local: Vector2) -> Vector2:
+    if map_yaw == 0.0:
+        return local
+    return local.rotated(map_yaw)
+
+func px(x: float) -> float:
+    return mapped_pos(Vector3(x, 0, map_from.y)).x
+
+func pz(z: float) -> float:
+    return mapped_pos(Vector3(map_from.x, 0, z)).z
+
+func mapped_pos(p: Vector3) -> Vector3:
+    var local := spun(Vector2(p.x - map_from.x, p.z - map_from.y) * map_scale)
+    return Vector3(map_to.x + local.x, p.y, map_to.y + local.y)
+
+func mapped_size(s: Vector3) -> Vector3:
+    return Vector3(s.x * map_scale, s.y, s.z * map_scale)
+
+func box(p: Vector3, size: Vector3, color: Color, collides := false, yaw := 0.0) -> void:
+    super.part("box", mapped_pos(p), mapped_size(size), color, Vector3(0, yaw + map_yaw, 0))
+    if collides:
+        super.solid(mapped_pos(p), mapped_size(size), yaw + map_yaw)
+
+func solid(p: Vector3, size: Vector3, yaw := 0.0, layer := 1) -> void:
+    super.solid(mapped_pos(p), mapped_size(size), yaw + map_yaw, layer)
+
+func part(type: String, p: Vector3, size: Vector3, color: Color, rot := Vector3.ZERO) -> void:
+    super.part(type, mapped_pos(p), mapped_size(size), color, rot + Vector3(0, map_yaw, 0))
+
+func cylinder(p: Vector3, radius: float, h: float, color: Color) -> void:
+    super.part("tube", mapped_pos(p), Vector3(2 * radius * map_scale, h, 2 * radius * map_scale), color)
+
+func beam(a: Vector3, b: Vector3, r: float, color: Color, type := "tube") -> void:
+    super.beam(mapped_pos(a), mapped_pos(b), r * map_scale, color, type)
+
+func text3d(p: Vector3, caption: String, size: float, color: Color, yaw := 0.0) -> Label3D:
+    return super.text3d(mapped_pos(p), caption, size, color, yaw + map_yaw)
+
+func dynamic(parent: Node3D, type: String, p: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+    if parent == self:
+        var item := super.dynamic(parent, type, mapped_pos(p), mapped_size(size), color)
+        item.rotation.y = map_yaw
+        return item
+    return super.dynamic(parent, type, p, size, color)
+
 func build() -> void:
     rng.seed = 20261223
     atmosphere()
-    terrain()
-    avenues()
+    terrain_plan()
+    raise_plan()
+    plan_shell = true
+    use_map(Vector2(-40, -20), Vector2(-86.72, -114.72), 0.50)
     classroom()
+    class_caption = mapped_pos(Vector3(-40, 2.66, -27.25))
+    clear_map()
+    use_map(Vector2(-40, -44), Vector2(-63.36, -158.20), 0.96)
+    exam_hall()
+    clear_map()
+    use_map(Vector2(12, -20), Vector2(76.26, -89.71), 0.85)
     library_hall()
+    clear_map()
+    use_map(Vector2(10, 47.42), Vector2(71.93, -36.25), 0.70, deg_to_rad(14.27))
     dormitory()
+    Dorm.furnish(self)
+    clear_map()
+    use_map(Vector2(-44, 23.9), Vector2(-82.96, -20.59), 0.80, deg_to_rad(47.35))
     cafeteria()
-    plaza()
-    stadium()
-    market()
-    city()
+    clear_map()
+    plan_shell = false
+    plaza_plan()
+    stadium_plan()
+    market_plan()
     scenes.populate(self)
     flush()
     walkers()
@@ -70,9 +155,9 @@ func atmosphere() -> void:
     env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
     env.fog_enabled = true
     env.fog_mode = Environment.FOG_MODE_DEPTH
-    env.fog_depth_begin = 14
-    env.fog_depth_end = 177
-    env.fog_density = .84
+    env.fog_depth_begin = 180
+    env.fog_depth_end = 1200
+    env.fog_density = .28
     env.fog_light_color = Color("cee2eb")
     env.fog_sky_affect = 0.0
     var world_env := WorldEnvironment.new()
@@ -84,7 +169,7 @@ func atmosphere() -> void:
     sun.light_energy = .34
     sun.shadow_enabled = true
     sun.shadow_blur = 1.35
-    sun.directional_shadow_max_distance = 82
+    sun.directional_shadow_max_distance = 220
     sun.shadow_opacity = .91
     add_child(sun)
     add_child(sky_clouds)
@@ -258,12 +343,13 @@ func facade(x: float,z: float,w: float,d: float,levels: int,paint: Color,sign_te
     var glass := Color("628398")
     var line := Color("e6dbbd")
     if open:
-        b(x,4.79,z,w,.26,d,LIGHT,true)
-        b(x,2.4,z-dir*(d-.3)*.5,w,4.8,.3,paint,true)
-        for s in [-1,1]:
-            b(x+s*(w-.3)*.5,2.4,z,.3,4.8,d,paint,true)
-            b(x+s*(w+5)*.25,2.4,face_z,(w-5)*.5,4.8,.28,paint,true)
-            b(x+s*2.59,2,face_z+dir*.09,.3,4,.4,INK)
+        if not plan_shell:
+            b(x,4.79,z,w,.26,d,LIGHT,true)
+            b(x,2.4,z-dir*(d-.3)*.5,w,4.8,.3,paint,true)
+            for s in [-1,1]:
+                b(x+s*(w-.3)*.5,2.4,z,.3,4.8,d,paint,true)
+                b(x+s*(w+5)*.25,2.4,face_z,(w-5)*.5,4.8,.28,paint,true)
+                b(x+s*2.59,2,face_z+dir*.09,.3,4,.4,INK)
         b(x,.013,z,w,.055,d,PAVEMENT)
         for k in range(-6,7,2):
             b(x,.045,z+k,w,.006,.022,Color("beaf94"))
@@ -273,13 +359,18 @@ func facade(x: float,z: float,w: float,d: float,levels: int,paint: Color,sign_te
         for k in [-9,-3,3,9]:
             for j in [-4,1,5]:
                 b(x+k,4.57,z+j,2.5,.078,.4,Color("fffdf0"))
+    elif plan_shell:
+        pass
     else:
         b(x,2.39,z,w,4.78,d,paint,true)
         b(x,1.91,face_z+.08*dir,4.7,3.72,.18,INK)
         for s in [-1,1]:
             b(x+s*1.03,1.83,face_z+.2*dir,1.98,3.34,.09,glass)
             b(x+s*.17,1.59,face_z+.27*dir,.042,.67,.052,CHALK)
-    b(x,(top+4.78)*.5,z,w,top-4.78,d,paint,true)
+    if not plan_shell:
+        b(x,(top+4.78)*.5,z,w,top-4.78,d,paint,true)
+    if plan_shell:
+        return
     for j in range(levels):
         var h := 2.04 if j == 0 else 3.45+j*3.5
         var n := int(w/3.0)
@@ -325,7 +416,7 @@ func facade(x: float,z: float,w: float,d: float,levels: int,paint: Color,sign_te
 
 func indoor_light(pos: Vector3) -> void:
     var light := OmniLight3D.new()
-    light.position = pos
+    light.position = mapped_pos(pos)
     light.omni_range = 17
     light.omni_attenuation = .65
     light.light_energy = .7
@@ -347,9 +438,16 @@ func chair(x,z) -> void:
             b(x+dx,.212,z+dz,.038,.424,.038,INK)
         b(x+dx,.637,z+.236,.042,.435,.042,INK)
 
+func exam_hall() -> void:
+    facade(-40,-44,28,13,4,Color("d5aa7e"),"5  号  教  学  楼")
+    b(-40,.052,-34,4.6,.035,2.4,Color("ceab74"))
+    desk(-40,-34)
+    b(-40,.875,-34,.32,.05,.43,CHALK)
+    b(-40,1.2,-34.29,1.63,.61,.075,SEA)
+    label(-40,1.22,-34.24,"考 务 处",.257)
+
 func classroom() -> void:
     facade(-40,-20,28,16,4,BRICK,"3  号  教  学  楼",true)
-    facade(-40,-44,28,13,4,Color("d5aa7e"),"5  号  教  学  楼")
     b(-40,2.17,-27.64,16,3.33,.14,INK)
     b(-40,2.17,-27.54,15.8,3.1,.089,Color("1c5c4c"))
     label(-45.6,2.36,-27.48,"课堂调查\n排队有学问",.435)
@@ -379,11 +477,6 @@ func classroom() -> void:
                 chair(x+o,z+.64)
             if rng.randf()>.4:
                 b(x+.36,.87,z,.43,.03,.29,SEA if rng.randf()>.5 else CHALK,false,.14)
-    b(-40,.052,-34,4.6,.035,2.4,Color("ceab74"))
-    desk(-40,-34)
-    b(-40,.875,-34,.32,.05,.43,CHALK)
-    b(-40,1.2,-34.29,1.63,.61,.075,SEA)
-    label(-40,1.22,-34.24,"考 务 处",.257)
 
 func library_hall() -> void:
     facade(12,-20,28,16,5,Color("cbac87"),"图  书  馆",true)
@@ -429,7 +522,7 @@ func dormitory() -> void:
     add_child(device)
     dynamic(device,"box",Vector3.ZERO,Vector3(.33,.14,.182),GOLD)
     dynamic(device,"box",Vector3(.218,0,0),Vector3(.138,.087,.131),CHALK)
-    device.position = Vector3(8.04,1.07,32.74)
+    device.position = mapped_pos(Vector3(8.04,1.07,32.74))
     b(14,1.33,38,2.92,1.86,.22,INK,true)
     b(14,1.33,37.866,2.69,1.71,.061,Color("c98c5d"))
     b(14,1.33,38.138,2.69,1.71,.061,Color("c98c5d"))
@@ -613,14 +706,14 @@ func city() -> void:
 
 func walkers() -> void:
     var routes := [
-        [Vector2(-63,3.42),Vector2(19,3.42)],
-        [Vector2(26,30.8),Vector2(65,30.8)],
-        [Vector2(3,-8),Vector2(-18,-8)],
-        [Vector2(-23,-25),Vector2(-23,27)],
-        [Vector2(22,28),Vector2(22,-10.8)],
-        [Vector2(15,29.4),Vector2(-28,29.4)],
-        [Vector2(-28,26),Vector2(-28,-10.8)],
-        [Vector2(-58,-3.25),Vector2(-3,-3.25)]
+        [Vector2(-120,-128),Vector2(40,-128)],
+        [Vector2(20,-40),Vector2(150,-40)],
+        [Vector2(-90,-70),Vector2(-90,-10)],
+        [Vector2(40,-110),Vector2(40,-40)],
+        [Vector2(-40,-20),Vector2(60,-20)],
+        [Vector2(75,-50),Vector2(75,-10)],
+        [Vector2(-83,-40),Vector2(-83,-8)],
+        [Vector2(100,-20),Vector2(170,-20)]
     ]
     for i in routes.size():
         var person = Student.new()
@@ -631,7 +724,7 @@ func walkers() -> void:
         var person = Student.new()
         person.build(self,i+2,true)
         add_child(person)
-        person.position = Vector3(-46.8 if i<2 else -41.2,0,24.44 - (i if i<2 else i-2)*1.03)
+        person.position = Vector3(-86.2 if i<2 else -80.6,0,-22.98 - (i if i<2 else i-2)*1.03)
         person.model.rotation.y = PI
         person.target_yaw = PI
 
@@ -650,7 +743,7 @@ func projector(lesson) -> void:
     var loaded: bool = lesson.drive == -1
     projector_light.material_override = material(GREEN if ready else GOLD)
     display.material_override = material(Color("157875") if ready and loaded else INK)
-    caption.position=Vector3(-40,2.66,-27.25)
+    caption.position=class_caption
     caption.pixel_size=.405/64.0
     if not lesson.powered:
         caption.text = "投影待机"
@@ -667,13 +760,271 @@ func projector(lesson) -> void:
     else:
         caption.text = "嘉会园排队调查\n小 组 展 示"
 
+func terrain_plan() -> void:
+    var ground := MeshInstance3D.new()
+    var plane := PlaneMesh.new()
+    plane.size = Plan.HALF * 2.0
+    ground.mesh = plane
+    ground.position = Vector3(0, 0.0, 0)
+    var mat := StandardMaterial3D.new()
+    mat.albedo_texture = load("res://assets/hubu_ground.png")
+    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+    ground.material_override = mat
+    add_child(ground)
+    solid(Vector3(0, -0.25, 0), Vector3(Plan.HALF.x * 2.0, 0.5, Plan.HALF.y * 2.0))
+    var hx := Plan.HALF.x
+    var hz := Plan.HALF.y
+    solid(Vector3(hx, 3, 0), Vector3(1.2, 8, hz * 2.0))
+    solid(Vector3(-hx, 3, 0), Vector3(1.2, 8, hz * 2.0))
+    solid(Vector3(0, 3, hz), Vector3(hx * 2.0, 8, 1.2))
+    solid(Vector3(0, 3, -hz), Vector3(hx * 2.0, 8, 1.2))
+    # 沙湖在西南，挡住下水。
+    solid(Vector3(-150, 0.4, 150), Vector3(150, 1.2, 70))
+
+func raise_plan() -> void:
+    var palette := {
+        "teach": Color("e2b07a"),
+        "dorm": Color("8fbf8a"),
+        "food": Color("9ec9de"),
+        "gym": Color("7eaea0"),
+        "home": Color("b7cfc0"),
+        "other": Color("e2b7b4"),
+        "market": Color("e7b3b6"),
+        "lawn": Color("c5dc62"),
+        "court": Color("6faf78")
+    }
+    for building in Plan.BUILDINGS:
+        var color: Color = palette.get(building.kind, Color("d7c2a4"))
+        var height: float = building.h
+        if building.kind in ["lawn", "court"]:
+            height = 0.08
+        var cells: Dictionary = filled_cells(building)
+        if hollow.has(building.name):
+            raise_shell(cells, color, height, hollow[building.name])
+            raise_flat(cells, PAVEMENT, 0.028, 0.036)
+            name_building(building)
+            continue
+        raise_cells(cells, color, height, height > 1.0, 0.0)
+        if building.name == "3号教学楼":
+            raise_flat(u_court(cells), PAVEMENT, 0.022, 0.028)
+        name_building(building)
+    for track in Plan.TRACKS:
+        draw_track(track)
+    for mark in Plan.MARKS:
+        var pixel: Vector2 = mark[1]
+        var at: Vector2 = Plan.to_world(pixel.x, pixel.y)
+        var tag := text3d(Vector3(at.x, 4.2, at.y), mark[0], 3.1, Color("1d3b34"))
+        tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        tag.no_depth_test = true
+        tag.visibility_range_end = 0.0
+        tag.outline_size = 16
+        tag.outline_modulate = Color("fff8ea")
+
+func filled_cells(building: Dictionary) -> Dictionary:
+    var filled := {}
+    var min_x := 99999
+    var max_x := -99999
+    var min_y := 99999
+    var max_y := -99999
+    for strip in building.strips:
+        for y in range(int(strip[1]), int(strip[3]) + 1):
+            for x in range(int(strip[0]), int(strip[2]) + 1):
+                filled[Vector2i(x, y)] = true
+                min_x = mini(min_x, x)
+                max_x = maxi(max_x, x)
+                min_y = mini(min_y, y)
+                max_y = maxi(max_y, y)
+    var outside := {}
+    var queue: Array[Vector2i] = [Vector2i(min_x - 1, min_y - 1)]
+    outside[Vector2i(min_x - 1, min_y - 1)] = true
+    var head := 0
+    while head < queue.size():
+        var cell: Vector2i = queue[head]
+        head += 1
+        for step in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+            var next: Vector2i = cell + step
+            if next.x < min_x - 1 or next.x > max_x + 1 or next.y < min_y - 1 or next.y > max_y + 1:
+                continue
+            if outside.has(next) or filled.has(next):
+                continue
+            outside[next] = true
+            queue.append(next)
+    var holes: Array[Vector2i] = []
+    for y in range(min_y, max_y + 1):
+        for x in range(min_x, max_x + 1):
+            var cell := Vector2i(x, y)
+            if not filled.has(cell) and not outside.has(cell):
+                holes.append(cell)
+    if holes.size() > 0 and holes.size() <= 280:
+        for cell in holes:
+            filled[cell] = true
+    return filled
+
+func raise_cells(cells: Dictionary, color: Color, height: float, collide: bool, pad := 0.0) -> void:
+    var rows := {}
+    for cell in cells:
+        if not rows.has(cell.y):
+            rows[cell.y] = []
+        rows[cell.y].append(cell.x)
+    for y in rows:
+        var xs: Array = rows[y]
+        xs.sort()
+        var start: int = xs[0]
+        var prev: int = xs[0]
+        for i in range(1, xs.size() + 1):
+            var x: int = xs[i] if i < xs.size() else prev + 2
+            if x == prev + 1:
+                prev = x
+                continue
+            var a: Vector2 = Plan.to_world(start, y)
+            var c: Vector2 = Plan.to_world(prev + 1, y + 1)
+            var size := c - a
+            var center := (a + c) * 0.5
+            b(center.x, height * 0.5, center.y, size.x + pad, height, size.y + pad, color, collide)
+            start = x
+            prev = x
+
+func raise_flat(cells: Dictionary, color: Color, y: float, h: float) -> void:
+    var rows := {}
+    for cell in cells:
+        if not rows.has(cell.y):
+            rows[cell.y] = []
+        rows[cell.y].append(cell.x)
+    for yrow in rows:
+        var xs: Array = rows[yrow]
+        xs.sort()
+        var start: int = xs[0]
+        var prev: int = xs[0]
+        for i in range(1, xs.size() + 1):
+            var x: int = xs[i] if i < xs.size() else prev + 2
+            if x == prev + 1:
+                prev = x
+                continue
+            var a: Vector2 = Plan.to_world(start, yrow)
+            var c: Vector2 = Plan.to_world(prev + 1, yrow + 1)
+            var size := c - a
+            var center := (a + c) * 0.5
+            b(center.x, y, center.y, size.x, h, size.y, color, false)
+            start = x
+            prev = x
+
+func u_court(cells: Dictionary) -> Dictionary:
+    var court := {}
+    var min_x := 99999
+    var max_x := -99999
+    var min_y := 99999
+    var max_y := -99999
+    for cell in cells:
+        min_x = mini(min_x, cell.x)
+        max_x = maxi(max_x, cell.x)
+        min_y = mini(min_y, cell.y)
+        max_y = maxi(max_y, cell.y)
+    for y in range(min_y, max_y + 1):
+        for x in range(min_x, max_x + 1):
+            var cell := Vector2i(x, y)
+            if cells.has(cell):
+                continue
+            var west := false
+            var north := false
+            var south := false
+            for k in range(1, 48):
+                if cells.has(Vector2i(x - k, y)):
+                    west = true
+                if cells.has(Vector2i(x, y - k)):
+                    north = true
+                if cells.has(Vector2i(x, y + k)):
+                    south = true
+            if west and north and south:
+                court[cell] = true
+    return court
+
+func raise_shell(cells: Dictionary, color: Color, height: float, door: Vector2) -> void:
+    var edge := {}
+    for cell in cells:
+        var open_side := false
+        for step in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+            if not cells.has(cell + step):
+                open_side = true
+                break
+        if not open_side:
+            continue
+        var at: Vector2 = Plan.to_world(cell.x + 0.5, cell.y + 0.5)
+        if at.distance_to(door) <= 2.6:
+            continue
+        edge[cell] = true
+    raise_cells(edge, color, height, true, 0.16)
+
+func name_building(building: Dictionary) -> void:
+    var tag := text3d(Vector3(building.c.x, maxf(building.h, 2.2) + 2.8, building.c.y), building.name, 3.4, Color("1d3b34"))
+    tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    tag.no_depth_test = true
+    tag.visibility_range_end = 0.0
+    tag.outline_size = 16
+    tag.outline_modulate = Color("fff8ea")
+
+func draw_track(track: Dictionary) -> void:
+    var yaw := -0.84 if track.name == "2号体育场" else 0.0
+    var rx: float = track.size.x * 0.42
+    var rz: float = track.size.y * 0.42
+    for i in 48:
+        var a := i * TAU / 48.0
+        var local := Vector2(cos(a) * rx, sin(a) * rz).rotated(yaw)
+        var p: Vector2 = track.c + local
+        b(p.x, 0.06, p.y, 1.5, 0.05, 0.7, Color("d46a62"), false, -a - yaw)
+    var tag := text3d(Vector3(track.c.x, 4.6, track.c.y), track.name, 3.4, Color("1d3b34"))
+    tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    tag.no_depth_test = true
+    tag.visibility_range_end = 0.0
+    tag.outline_size = 16
+    tag.outline_modulate = Color("fff8ea")
+
+func plaza_plan() -> void:
+    var c := Vector2(28.32, -82.32)
+    cylinder(Vector3(c.x, 0.33, c.y), 3.4, 0.66, LIGHT)
+    cylinder(Vector3(c.x, 0.68, c.y), 3.1, 0.08, Color("5cbbbf"))
+    solid(Vector3(c.x, 0.48, c.y), Vector3(6.2, 0.96, 6.2), 0.0, 2)
+    stall(c.x - 3.2, c.y + 8.4, SEA, "摄影社  /  招新", -1)
+    club_banner = label(c.x - 3.2, 0.60, c.y + 7.5, "沙 湖 光 影", 0.38, CHALK, PI)
+    label(c.x - 3.2, 2.05, c.y + 8.5, "校园摄影社", 0.345)
+
+func stadium_plan() -> void:
+    var start: Vector2 = Places.ROUTE[0]
+    b(start.x, 1.96, start.y, 0.16, 3.96, 0.16, INK)
+    b(start.x, 3.56, start.y, 4.6, 0.87, 0.23, SEA)
+    label(start.x, 3.62, start.y + 0.16, "2 号体育场", 0.55)
+    checkpoint = Node3D.new()
+    add_child(checkpoint)
+    checkpoint.visible = false
+    for i in range(16):
+        var a := i * TAU / 16.0
+        var m := dynamic(checkpoint, "box", Vector3(cos(a) * 2.53, 0.13, sin(a) * 2.53), Vector3(0.26, 0.18, 0.84), Color("ffb133"))
+        m.rotation.y = -a
+    for i in [-1, 1]:
+        dynamic(checkpoint, "tube", Vector3(i * 2.17, 1.43, 0), Vector3(0.154, 2.7, 0.154), GOLD)
+    var flag := label(0, 3, 0, "通过这里", 0.53, CHALK)
+    flag.reparent(checkpoint, false)
+    flag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    flag.outline_size = 9
+    flag.outline_modulate = INK
+
+func market_plan() -> void:
+    var c: Vector2 = Places.POINTS.market[0]
+    b(c.x, 0.03, c.y, 34, 0.04, 16, PAVEMENT)
+    var titles := ["烤苕皮", "冰豆花", "糯米鸡", "鲜榨果汁", "烤串"]
+    for j in 5:
+        var x: float = c.x + (j - 2) * 5.0
+        stall(x, c.y - 1.2, SEA if j % 2 else BRICK, titles[j])
+    label(c.x, 4.3, c.y + 1.4, "后 街 夜 市", 0.56)
+
 func _process(delta: float) -> void:
     idle_time += delta
     if not device:
         return
     scenes.animate(idle_time,delta)
     sky_clouds.rotation.y = idle_time*.002
-    waves.position.y = 1.35+sin(idle_time*2.8)*.087
+    if waves:
+        waves.position.y = 1.35+sin(idle_time*2.8)*.087
     device.position.y = 1.165+sin(idle_time*2.88)*.075
     device.rotation.y = idle_time*1.12
     for data in pedestrians:
