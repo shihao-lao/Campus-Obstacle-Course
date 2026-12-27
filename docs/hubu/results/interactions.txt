@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Laptop GPU
+
+At table (404.4734, 0.9, -284.2497) standing (405.088, 0.221977, -283.3133) offer=拾取沙湖咖啡
+Grip cup distance=0.00000005960464 delta=(0.0, 0.0, 0.0) facing=0.58083260059357
+Actions [&"walk", &"amble", &"idle", &"collect"] peak horizontal step=0.02907293848693 final=(404.8171, 0.132802, -283.9032)
+Entrance (110.6284, 4.62, -194.7772) source=944 moving=578 closed=1.0
+Entrance (116.7702, 4.62, -189.651) source=944 moving=578 closed=0.0
+Entrance (122.9121, 4.62, -184.5249) source=944 moving=578 closed=1.0
+Against closed panel (0.000015, -0.001, 0.308823)
+Door (110.6284, 4.62, -194.7772) player (109.8082, 4.620313, -193.7945) offer=打开图书馆移门
+Grip door distance=0.00001525878906 delta=(0.000012, 0.0, -0.00001) facing=-0.69550108909607
+Actions [&"idle", &"amble", &"walk", &"reach"] peak horizontal step=0.02907293848693 final=(110.2256, 4.619212, -194.3409)
+Through open panel (-0.029602, 0.002446, -1.115784)
+HUBU ACTIONS checks: 31 failed: 0

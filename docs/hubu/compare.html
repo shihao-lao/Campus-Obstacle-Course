@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>湖大漫游 · 同机位对照</title>
+<style>
+* {box-sizing:border-box}
+:root {--ink:#122f2b;--green:#075747;--pale:#d7eade;--rule:#ced9d2;--paper:#f6f7f3}
+body {margin:0;font:15px/1.55 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+a {text-decoration:none;color:var(--green);font-weight:600}
+button, input {font:inherit;cursor:pointer}
+button {border:0;background:none;color:inherit}
+:focus-visible {outline:3px solid #d98436;outline-offset:3px}
+header {background:var(--ink);color:white}
+.bar, main {margin:auto;width:min(1480px,94%)}
+.bar {display:flex;gap:18px;align-items:center;min-height:64px}
+.bar span {color:#a2e7c2;letter-spacing:3px;font-weight:bold}
+.bar b {font-size:17px}
+.bar a {margin-left:auto;color:#c2eed5}
+main {padding:22px 0}
+.title {display:flex;align-items:baseline;gap:16px;margin:0 0 16px;flex-wrap:wrap}
+.title span {color:#367366;letter-spacing:2px;font:600 14px/1.4 Consolas,monospace}
+h1 {margin:0;font-size:clamp(23px,2vw,32px);letter-spacing:.04em}
+.title small {margin-left:auto;color:#526c62;font-size:14px}
+.board {display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:26px}
+.viewer {margin:0;min-width:0}
+.wipe {--part:50%;position:relative;aspect-ratio:1145/790;border-radius:13px;overflow:hidden;background:#e3e8df;isolation:isolate}
+.wipe img {display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
+#before {clip-path:inset(0 calc(100% - var(--part)) 0 0)}
+.wipe b {position:absolute;top:15px;left:15px;padding:5px 12px;font-size:13px;background:#132627e6;color:white;border-radius:6px;letter-spacing:.5px;pointer-events:none}
+.wipe b:last-of-type {right:15px;left:auto;background:#075747ed}
+.divider {position:absolute;top:0;bottom:0;left:var(--part);border-left:2px solid white;filter:drop-shadow(0 1px 3px #10231677);pointer-events:none}
+.divider::after {content:"‹  ›";white-space:pre;position:absolute;left:-22px;top:calc(50% - 21px);width:42px;height:42px;line-height:39px;text-align:center;border-radius:50%;font:bold 23px/39px Arial;background:white}
+#slider {position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.wipe:focus-within {outline:3px solid #d98436;outline-offset:3px}
+.controls {display:flex;align-items:center;gap:7px;margin:15px 0;flex-wrap:wrap}
+.controls button {font-size:14px;background:#e4ece6;padding:7px 13px;border-radius:8px}
+.controls button:hover,.controls button[aria-pressed=true] {background:var(--green);color:white}
+.links {margin-left:auto;display:flex;gap:14px;font-size:13px}
+figcaption {color:#405a51}
+nav {border-left:1px solid var(--rule);padding-left:22px}
+nav h2 {font-size:13px;margin:0 0 12px;letter-spacing:2px;color:#526a60}
+#items {display:flex;flex-direction:column;gap:3px}
+#items button {display:flex;align-items:center;width:100%;text-align:left;gap:12px;min-height:48px;padding:6px;border-radius:9px;font-weight:600}
+#items img {width:65px;height:42px;object-fit:cover;border-radius:5px}
+#items button:hover {background:#e8eee7}
+#items [aria-current=true] {background:#d4e9dd;color:var(--green)}
+#items small {margin-left:auto;color:#537569;font:13px Consolas,monospace;padding-right:6px}
+footer {padding:18px 0;color:#526a60;border-top:1px solid var(--rule);margin-top:20px;font-size:13px}
+@media(max-height:900px) and (min-width:961px) {
+ .bar,main {width:min(94%,1280px)}
+ .bar {min-height:53px} main {padding-top:15px}
+ #items button {min-height:39px;padding:5px;font-size:14px} #items img {width:59px;height:36px}
+}
+@media(max-width:960px) {
+ .board {display:flex;flex-direction:column;gap:20px}
+ nav {padding:0;border:0} #items {display:grid;grid-template-columns:repeat(auto-fit,minmax(174px,1fr))}
+ #items button {font-size:13px;gap:7px} #items img {width:46px;height:32px}
+ .title small {width:100%;margin:0} .title {gap:6px 10px}.bar {gap:10px}.bar b {font-size:14px}
+ .bar span {font-size:12px;letter-spacing:1px} .bar a {font-size:12px}
+ .controls button {font-size:13px;padding:6px 9px} .links {margin-left:0}
+}
+</style>
+</head>
+<body>
+<header><div class="bar"><span>HUBU · 013</span><b>武昌校区漫游</b><a href="map.png">查看游戏地图 ↗</a></div></header>
+<main>
+<div class="title"><span id="count">01 / 11</span><h1 id="name">香樟街</h1><small>左右拖动分隔线，查看同一机位的差异</small></div>
+<div class="board">
+<figure class="viewer">
+<div class="wipe" id="wipe">
+<img id="after" alt="Godot 标准画质" src="godot/32.png">
+<img id="before" alt="Blender 原场景" src="blender/32.png">
+<b id="left">Blender</b><b id="right">Godot</b>
+<div class="divider" aria-hidden="true"></div>
+<input id="slider" aria-label="左侧原场景的显示比例" type="range" value="50" min="0" max="100" step="0.1">
+</div>
+<div class="controls">
+<button data-pos="100">只看 Blender</button><button data-pos="50">对半</button><button data-pos="0">只看 Godot</button>
+<div class="links"><a id="base-link" href="blender/32.png">原图 ↗</a><a id="game-link" href="godot/32.png">实机 ↗</a></div>
+</div>
+<figcaption aria-live="polite" id="note"></figcaption>
+</figure>
+<nav aria-label="选择相机"><h2>场景机位</h2><div id="items"></div></nav>
+</div>
+<footer>Blender 5.3.1 · Cycles　 /　 Godot 4.8 · Forward+　 /　 1145 × 790<br>
+原图来自 v013 副本。Godot 使用相同相机位置与视角，隐藏了角色和界面。俯拍时关闭了远雾和遮挡剔除。街景与实际游戏共用场景，远处细节受视距限制。</footer>
+</main>
+<script>
+const views = [
+ ["32","香樟街","对照门牌、树干和路缘位置。树叶使用透明裁切，树冠的透光和地面光斑会有差异。"],
+ ["35","风华园店面","招牌、卷帘墙面、灯带和钢梯沿用原模型。实时玻璃和间接光改变了店门内的明暗。"],
+ ["09","一期篮球场","核对篮球架高度、篮网、场地线与店铺。降低地坪的镜面反射，保留丙烯酸地面的蓝绿分区。"],
+ ["25","图书馆广场","楼体、连廊、台阶和入口沿用原有布局。广场周围铺装、绿地、行道树采用独立场景和材质。"],
+ ["28","图书馆门厅","中央门洞可穿行。玻璃的透射、室内灯光和雨棚投影采用实时近似。"],
+ ["29","校史馆入口","核对弧面玻璃、题字与门框。移开了挡在原相机前的新增行道树。"],
+ ["37","商铺立面","保留招牌、空调机和阳台结构。高光与树影随实时渲染变化。"],
+ ["38","商街与公寓","从篮球场一侧观察店铺、楼间距及道路。周边简化建筑增加了窗面配色和路边绿化。"],
+ ["14","屋顶与球场","对照屋面折线和球场方向。背景增加了种植带，未移动原有建筑。"],
+ ["01","校园鸟瞰","用原文件的斜俯视正交相机核对街区轮廓。运动场线和铺地纹理由游戏材质绘制。"],
+ ["00","校园总图","俯看的范围沿用原相机裁切。全校道路、建筑及场地形状来自三维模型，M 键平面图独立使用。"]
+]
+const el=id=>document.getElementById(id)
+const range=el("slider")
+function divide(pos){
+ range.value=pos
+ el("wipe").style.setProperty("--part",pos+"%")
+ el("left").hidden=Number(pos)<15
+ el("right").hidden=Number(pos)>85
+ document.querySelectorAll("[data-pos]").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.pos)===Number(pos)))
+}
+function select(i){
+ const [id,title,caption]=views[i]
+ el("count").textContent=String(i+1).padStart(2,"0")+" / "+views.length
+ el("name").textContent=title
+ el("note").textContent=caption
+ for(const [slot,link,folder] of [["before","base-link","blender"],["after","game-link","godot"]]){
+  el(slot).src=el(link).href=folder+"/"+id+".png"
+ }
+ Array.from(el("items").children).forEach((button,j)=>button.setAttribute("aria-current",j===i))
+}
+views.forEach(([id,title],i)=>{
+ const btn=document.createElement("button")
+ const img=document.createElement("img")
+ img.src="godot/"+id+".png"
+ img.alt=""
+ const num=document.createElement("small")
+ num.textContent=String(i+1).padStart(2,"0")
+ btn.append(img,document.createTextNode(title),num)
+ btn.addEventListener("click",()=>select(i))
+ el("items").appendChild(btn)
+})
+range.addEventListener("input",()=>divide(range.value))
+document.querySelectorAll("[data-pos]").forEach(btn=>btn.addEventListener("click",()=>divide(btn.dataset.pos)))
+select(0)
+divide(50)
+</script>
+</body>
+</html>
+

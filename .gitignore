@@ -6,5 +6,11 @@ export_credentials.cfg
 
 /docs/*
 !/docs/.gdignore
-!/docs/spawn.png
-!/docs/spoon.png
+!/docs/hubu/
+!/docs/hubu/**
+/tools/hubu/__pycache__/
+
+# Local character iteration captures. Keep final comparisons and viewer.
+/docs/hubu/character/*/
+!/docs/hubu/character/before/
+!/docs/hubu/character/after/

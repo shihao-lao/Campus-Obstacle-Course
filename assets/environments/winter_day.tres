@@ -1,0 +1,48 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Shader" path="res://shaders/winter_sky.gdshader" id="1_sky"]
+
+[sub_resource type="ShaderMaterial" id="Material_horizon"]
+shader = ExtResource("1_sky")
+
+[sub_resource type="Sky" id="Sky_winter"]
+sky_material = SubResource("Material_horizon")
+radiance_size = 3
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_winter")
+ambient_light_source = 3
+ambient_light_color = Color(1, 0.954, 0.9, 1)
+ambient_light_sky_contribution = 0.24
+ambient_light_energy = 0.43
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.08
+tonemap_agx_contrast = 1.397
+ssao_enabled = true
+ssao_radius = 1.62
+ssao_intensity = 3.45
+ssao_power = 1.52
+ssao_detail = 0.58
+ssao_light_affect = 0.46
+ssil_enabled = true
+ssil_radius = 3.2
+ssil_intensity = 0.75
+sdfgi_enabled = false
+sdfgi_cascades = 4
+sdfgi_min_cell_size = 0.45
+sdfgi_use_occlusion = true
+sdfgi_read_sky_light = true
+sdfgi_energy = 1.08
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.777, 0.849, 0.946, 1)
+fog_light_energy = 1.04
+fog_sun_scatter = 0.08
+fog_sky_affect = 0.08
+fog_aerial_perspective = 0.48
+fog_density = 1.0
+fog_depth_begin = 23.0
+fog_depth_end = 505.0
+fog_depth_curve = 1.44

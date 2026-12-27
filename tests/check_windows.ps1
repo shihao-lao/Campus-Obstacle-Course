@@ -1,94 +1,103 @@
-# Example from a PowerShell prompt in the project directory:
+# Build and exercise the Windows release from a fresh copy of runtime resources.
 # .\tests\check_windows.ps1 -Godot 'C:\Godot\Godot_v4.8-stable_win64_console.exe' -Render
-# With -Template, use your own Godot 4.8 x86_64 release template without installing it.
 param(
     [Parameter(Mandatory=$true)][string]$Godot,
     [string]$Template,
+    [string]$OutputDirectory,
     [switch]$Render
 )
 $ErrorActionPreference = 'Stop'
 $engine = (Resolve-Path -LiteralPath $Godot).Path
 $root = Split-Path -Parent $PSScriptRoot
 $build = Join-Path $root 'build'
-$release = Join-Path $build 'windows'
-$qa = Join-Path $build 'qa'
-$source = Join-Path $qa ('source-' + [guid]::NewGuid().ToString("N"))
-$play = Join-Path $PSScriptRoot 'playthrough.gd'
-$previousOutput = $env:CAMPUS_CHECK_DIR
-New-Item -ItemType Directory -Force -Path $source,$release | Out-Null
-if (-not (Test-Path -LiteralPath (Join-Path $build '.gdignore'))) {
+$qa = Join-Path $build 'standalone'
+if (!$OutputDirectory) { $OutputDirectory = Join-Path $build 'windows' }
+[IO.Directory]::CreateDirectory($qa) | Out-Null
+[IO.Directory]::CreateDirectory($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)) | Out-Null
+$release = (Resolve-Path -LiteralPath $OutputDirectory).Path
+if (!(Test-Path -LiteralPath (Join-Path $build '.gdignore'))) {
     New-Item -ItemType File -Path (Join-Path $build '.gdignore') | Out-Null
 }
-$env:CAMPUS_CHECK_DIR = $qa
-function Start-CampusCheck([string]$Name, [string[]]$Options, [string]$Directory) {
+$source = Join-Path $qa ('source-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $source | Out-Null
+$exe = Join-Path $release 'HUBU-Explore.exe'
+function Invoke-HubuCheck {
+    param([string]$Name,[string]$Program,[string]$Directory,[string[]]$Options,[string]$Expected)
     $log = Join-Path $qa ($Name + '.log')
     $arguments = @('--log-file',$log) + $Options
     $escaped = ($arguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
-    Start-Process -FilePath $engine -ArgumentList $escaped -WorkingDirectory $Directory -PassThru -WindowStyle Hidden
-}
-function Confirm-CampusCheck($Process, [string]$Name, [string]$Expected) {
-    if (-not $Process.WaitForExit(210000)) { $Process.Kill(); throw "$Name timed out." }
-    $log = Join-Path $qa ($Name + '.log')
+    $proc = Start-Process -FilePath $Program -WorkingDirectory $Directory -ArgumentList $escaped -PassThru -WindowStyle Hidden
+    if (!$proc.WaitForExit(360000)) {
+        $proc.Kill()
+        throw "$Name timed out"
+    }
     $lines = Get-Content -LiteralPath $log -Encoding UTF8
-    if ($Process.ExitCode -ne 0 -or ($lines -match 'ERROR:|FAIL |WARNING:') -or ($Expected -and -not ($lines -match $Expected))) {
-        $lines | Select-Object -Last 30 | Write-Host
+    if ($proc.ExitCode -ne 0 -or !$lines -or ($lines -match 'ERROR:|WARNING:|^FAIL ') -or ($Expected -and !($lines -match $Expected))) {
+        $lines | Select-Object -Last 15 | Write-Host
         throw "Check failed. See $log"
     }
-    Write-Host "OK $Name" ($lines | Select-String 'DONE (solo|host|guest)|LESSON TESTS|MOUSE |SPOON |DEFENSE |CORE |PASS (host|guest) step')
+    Write-Host "OK $Name" ($lines | Select-String '^HUBU (TITLE|PLAYTEST|VISUAL|ROUTE|KERB|ACTIONS|CHARACTER|QUALITY)')
 }
+
 try {
-    # Make a clean build from runtime sources only. A global cache or stale imports
-    # must not hide missing dependencies in a team member's checkout.
-    foreach ($name in 'game','assets','campus.gd','campus.gd.uid','campus.tscn','project.godot','export_presets.cfg') {
+    foreach ($name in 'assets','scenes','scripts','shaders','project.godot','export_presets.cfg') {
         Copy-Item -LiteralPath (Join-Path $root $name) -Destination $source -Recurse
     }
-    $config = Join-Path $source 'export_presets.cfg'
-    $preset = [IO.File]::ReadAllText($config)
     if ($Template) {
+        $config = Join-Path $source 'export_presets.cfg'
         $custom = (Resolve-Path -LiteralPath $Template).Path.Replace('\','/')
-        $preset = $preset.Replace('custom_template/release=""','custom_template/release="'+$custom+'"')
+        $preset = [IO.File]::ReadAllText($config).Replace('custom_template/release=""','custom_template/release="'+$custom+'"')
         [IO.File]::WriteAllText($config,$preset)
     }
-    $exe = Join-Path $release ([IO.Path]::GetFileName(([regex]::Match($preset,'export_path="([^"]+)"')).Groups[1].Value))
-    $proc = Start-CampusCheck 'import' @('--headless','--import') $source
-    Confirm-CampusCheck $proc 'import' ''
-    $proc = Start-CampusCheck 'export' @('--headless','--export-release','Windows Desktop',$exe) $source
-    Confirm-CampusCheck $proc 'export' ''
-    if (-not (Test-Path -LiteralPath $exe)) { throw "Missing executable" }
-    $proc = Start-CampusCheck 'lesson' @('--headless','-s','tests/lesson_test.gd') $root
-    Confirm-CampusCheck $proc 'lesson' 'failed: 0'
-    foreach ($kind in 'core','balance','defense') {
-        $proc = Start-CampusCheck $kind @('--headless','-s',("tests/" + $kind + "_test.gd")) $root
-        Confirm-CampusCheck $proc $kind 'failed: 0'
+    Invoke-HubuCheck 'import' $engine $source @('--headless','--import')
+    Invoke-HubuCheck 'export' $engine $source @('--headless','--export-release','Windows Desktop',$exe)
+    if (!(Test-Path -LiteralPath $exe)) { throw "Missing $exe" }
+    $title = Join-Path $PSScriptRoot 'title_menu.gd'
+    $prefs = (Join-Path $source 'test-title.cfg').Replace('\','/')
+    $titleArgs = @('--fixed-fps','60','--main-pack',$exe,'-s',$title,'--',"config=$prefs")
+    $titlePattern = 'HUBU TITLE checks: [1-9]\d* failed: 0'
+    Invoke-HubuCheck 'title' $engine $release (@('--headless') + $titleArgs) $titlePattern
+    Invoke-HubuCheck 'restart' $engine $release (@('--headless') + $titleArgs + @('verify')) $titlePattern
+    $test = Join-Path $PSScriptRoot 'hubu_playtest.gd'
+    Invoke-HubuCheck 'playtest' $engine $release @('--headless','--fixed-fps','60','--main-pack',$exe,'-s',$test,'--','campus-qa') 'HUBU PLAYTEST checks: [1-9]\d* failed: 0'
+    foreach ($kind in 'route','kerb','stride') {
+        $controllerTest = Join-Path $PSScriptRoot ("character_$kind.gd")
+        $expect = if ($kind -eq 'stride') { '^sprint .+planted=' } else { "HUBU $($kind.ToUpperInvariant()) checks: [1-9]\d* failed: 0" }
+        Invoke-HubuCheck $kind $engine $release @('--headless','--fixed-fps','60','--main-pack',$exe,'-s',$controllerTest,'--','campus-qa') $expect
     }
-    $slot = 'p' + [guid]::NewGuid().ToString('N')
-    foreach ($action in 'write','read') {
-        $proc = Start-CampusCheck $action @('--headless','--main-pack',$exe,'-s',(Join-Path $PSScriptRoot 'resume_test.gd'),'--',$action,$slot) $release
-        Confirm-CampusCheck $proc $action 'SAVE closing process|PASS restored after process exit'
+    $actions = Join-Path $PSScriptRoot 'character_actions.gd'
+    if (!$Render) {
+        Invoke-HubuCheck 'actions' $engine $release @('--headless','--fixed-fps','60','--main-pack',$exe,'-s',$actions,'--','campus-qa') 'HUBU ACTIONS checks: [1-9]\d* failed: 0'
     }
-    $hostProc = Start-CampusCheck 'network-host' @('--headless','-s','tests/network_test.gd','--','host') $root
-    Start-Sleep -Milliseconds 900
-    $guestProc = Start-CampusCheck 'network-guest' @('--headless','-s','tests/network_test.gd','--','guest') $root
-    Confirm-CampusCheck $hostProc 'network-host' 'PASS host step'
-    Confirm-CampusCheck $guestProc 'network-guest' 'PASS guest step'
-    $display = if ($Render) { @('--audio-driver','Dummy','--disable-vsync') } else { @('--headless') }
-    $shared = @('--main-pack',$exe,'-s',$play,'--headless')
     if ($Render) {
-        $proc = Start-CampusCheck 'mouse' (@('--main-pack',$exe,'-s',(Join-Path $PSScriptRoot 'mouse_test.gd')) + $display) $release
-        Confirm-CampusCheck $proc 'mouse' 'MOUSE .*failed: 0'
+        $options = @('--audio-driver','Dummy','--position','-5100,-4200')
+        Invoke-HubuCheck 'release' $exe $release ($options + @('--quit-after','205','--','campus-qa'))
+        $titleShots = (Join-Path $qa 'title-views').Replace('\','/')
+        $renderPrefs = (Join-Path $source 'render-title.cfg').Replace('\','/')
+        $titleOptions = @('--resolution','1920x1080','--fixed-fps','60','--main-pack',$exe,'-s',$title,'--',"config=$renderPrefs","shots=$titleShots")
+        Invoke-HubuCheck 'title-render' $engine $release ($options + $titleOptions) $titlePattern
+        Invoke-HubuCheck 'title-restart' $engine $release ($options + $titleOptions + @('verify')) $titlePattern
+        $walk = Join-Path $PSScriptRoot 'hubu_walk.gd'
+        $shots = (Join-Path $qa 'views').Replace('\','/')
+        $capture = @('--main-pack',$exe,'--resolution','1920x1080','--disable-vsync','-s',$walk,'--','campus-qa',"shots=$shots")
+        Invoke-HubuCheck 'views' $engine $release ($options + $capture) 'HUBU VISUAL failed: 0'
+        $actorShots = (Join-Path $qa 'character').Replace('\','/')
+        $avatar = Join-Path $PSScriptRoot 'character_views.gd'
+        $actorOptions = $options + @('--main-pack',$exe,'--resolution','1600x900','--disable-vsync','--fixed-fps','60','-s')
+        Invoke-HubuCheck 'actor' $engine $release ($actorOptions + @($avatar,'--','campus-qa',"shots=$actorShots")) 'HUBU CHARACTER failed=false'
+        Invoke-HubuCheck 'actions' $engine $release ($actorOptions + @($actions,'--','campus-qa',"shots=$actorShots")) 'HUBU ACTIONS checks: [1-9]\d* failed: 0'
+        $qualityTest = Join-Path $PSScriptRoot 'hubu_quality.gd'
+        $switches = @('--main-pack',$exe,'--resolution','1920x1080','--disable-vsync','-s',$qualityTest,'--','campus-qa')
+        Invoke-HubuCheck 'quality' $engine $release ($options + $switches) 'HUBU QUALITY 12 switches and resume passed'
     }
-    $proc = Start-CampusCheck 'solo' (@('--main-pack',$exe,'-s',$play) + $display + @('--fixed-fps','20','--','--full')) $release
-    Confirm-CampusCheck $proc 'solo' 'DONE solo'
-    $hostProc = Start-CampusCheck 'host' ($shared + @('--max-fps','60','--','--host')) $release
-    Start-Sleep -Milliseconds 1800
-    $guestProc = Start-CampusCheck 'guest' ($shared + @('--max-fps','60','--','--guest')) $release
-    Confirm-CampusCheck $hostProc 'host' 'DONE host'
-    Confirm-CampusCheck $guestProc 'guest' 'DONE guest'
-    $file = Join-Path $qa 'windows.log'
-    $flags = if ($Render) { '--audio-driver Dummy' } else { '--headless' }
-    $proc = Start-Process -FilePath $exe -WorkingDirectory $release -ArgumentList ($flags + ' --quit-after 120 --log-file "' + $file + '"') -WindowStyle Hidden -PassThru
-    Confirm-CampusCheck $proc 'windows' 'Godot Engine'
-    Write-Host "Playable build at $exe"
+    Write-Host "Windows release ready at $exe"
 } finally {
-    $env:CAMPUS_CHECK_DIR = $previousOutput
+    $resolved = (Resolve-Path -LiteralPath $source).Path
+    $qaPath = (Resolve-Path -LiteralPath $qa).Path
+    if ($resolved -eq $source -and (Split-Path -Parent $resolved) -eq $qaPath -and
+        (Split-Path -Leaf $resolved) -match '^source-[a-f0-9]{32}$' -and
+        $resolved.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase) -and
+        !((Get-Item -LiteralPath $resolved -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
 }

@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/campus_surface.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/hubu/surfaces/g13_tar_base_1bb88bd6.png" id="2_tar"]
+[ext_resource type="Texture2D" path="res://assets/textures/hubu/surfaces/g13_paver_base_02dfc705.png" id="3_tile"]
+[ext_resource type="Texture2D" path="res://assets/textures/hubu/surfaces/cream_base_71cd130c.png" id="4_wall"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/grain = ExtResource("2_tar")
+shader_parameter/pavement = ExtResource("3_tile")
+shader_parameter/facade = ExtResource("4_wall")
+

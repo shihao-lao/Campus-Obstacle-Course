@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/hubu/courts.glb" id="1_courts"]
+
+[node name="BasketballCourts" type="Node3D"]
+
+[node name="Courts" parent="." instance=ExtResource("1_courts")]
+

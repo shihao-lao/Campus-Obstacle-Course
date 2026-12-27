@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>湖大漫游 · Kai 人物实拍</title>
+<style>
+:root{--paper:#f6f7f3;--ink:#122f2b;--jade:#075747;--muted:#4a6760;--line:#ced9d2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+main{width:min(1160px,94%);margin:auto;padding:24px 0 48px}
+header,nav,.tags,figcaption,.lower{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid var(--line);padding:0 0 15px}
+header b{letter-spacing:.18em;color:var(--jade)}
+a{color:var(--jade);text-decoration:none;font-weight:600}
+a:hover{text-decoration:underline}
+button,a{touch-action:manipulation}
+:focus-visible{outline:3px solid #ce7a28;outline-offset:3px}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(24px,3.5vw,40px);letter-spacing:-.04em;line-height:1.22}
+h2{font-size:21px}
+.tags{margin:22px 0 16px;flex-wrap:wrap}
+nav{gap:5px;flex-wrap:wrap}
+button{font:inherit;background:transparent;cursor:pointer;border:0;border-radius:7px;padding:6px 15px;color:var(--muted)}
+button:hover{background:#dcece5}
+button[aria-pressed=true]{color:white;background:var(--jade)}
+#pair,.samples{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+figure{min-width:0;position:relative}
+figure img,.samples img{display:block;width:100%;object-fit:cover;background:#d7eade;border-radius:11px}
+figure img{height:clamp(380px,60vh,682px)}
+.wide img{height:auto;aspect-ratio:16/9}
+figcaption{margin-top:9px;color:var(--muted);font-size:14px;flex-wrap:wrap;gap:3px}
+figcaption strong{color:var(--ink);font-size:17px}
+figcaption span{font-variant-numeric:tabular-nums}
+p{font-size:14px;color:var(--muted)}
+.info{margin-top:7px}
+.lower{border-top:1px solid var(--line);margin-top:20px;padding:18px 0 12px;flex-wrap:wrap}
+.samples{grid-template-columns:repeat(3,1fr)}
+.samples img{margin-bottom:5px;aspect-ratio:16/9}
+.samples a{font-size:14px}
+video{width:100%;display:block;border-radius:12px;background:#142824;max-height:72vh}
+@media(max-width:720px){main{padding-top:14px}.tags{margin:15px 0 9px}button{padding:5px 9px;font-size:14px}figure img{height:65vw}#pair,.samples{gap:6px}figcaption{font-size:12px}figcaption strong{font-size:14px}.wide{grid-template-columns:1fr!important}.samples{grid-template-columns:1fr}header{font-size:12px}.samples a{margin-bottom:7px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>湖北大学 · 武昌校区漫游</b><a href="../compare.html">校园模型对照 ↗</a></header>
+<section class="tags"><h1>Kai <span style="font-weight:400">人物实拍</span></h1>
+<nav aria-label="查看角度">
+<button data-view="front" aria-pressed="true">正面</button>
+<button data-view="back" aria-pressed="false">背面</button>
+<button data-view="side" aria-pressed="false">侧面</button>
+<button data-view="portrait" aria-pressed="false">近景</button>
+<button data-view="run" aria-pressed="false">冲刺</button>
+<button data-view="spawn" aria-pressed="false">出生点</button>
+</nav></section>
+<div id="pair">
+<figure><a href="before/front.png"><img src="before/front.png" alt="更换前的角色正面"></a><figcaption><strong>更换前 · 0.3.0</strong><span>58 个几何体</span></figcaption></figure>
+<figure><a href="after/front.png"><img src="after/front.png" alt="新人物 Kai 正面"></a><figcaption><strong>Kai · 0.4.0</strong><span>59 根骨骼 · 8 个蒙皮部件</span></figcaption></figure>
+</div>
+<p class="info" aria-live="polite" id="note">图书馆前，同一机位。点击画面可查看原图。</p>
+<div class="lower"><h2>校园交互</h2><p>靠近目标并面向它，看到提示后按 E。</p></div>
+<div class="samples">
+<a href="after/pickup.png"><img src="after/pickup.png" loading="lazy" alt="人物弯腰伸手拿杯子">香樟街 · 拿起沙湖咖啡</a>
+<a href="after/reach.png"><img src="after/reach.png" loading="lazy" alt="手够到图书馆原模型的把手">图书馆 · 触碰门把手</a>
+<a href="after/open.png"><img src="after/open.png" loading="lazy" alt="双扇玻璃门滑开">图书馆 · 走进门厅</a>
+</div>
+<div class="lower"><h2>10 秒交互回放</h2><a href="../interaction.mp4">打开原视频 ↗</a></div>
+<video controls playsinline preload="none" poster="after/pickup.png" src="../interaction.mp4">请直接打开原视频。</video>
+<div class="lower"><h2>18 秒动作回放</h2><a href="../student-motion.mp4">打开原视频 ↗</a></div>
+<video controls playsinline preload="none" poster="after/run.png" src="../student-motion.mp4">请直接打开原视频。</video>
+<div class="lower"><p>Godot 4.8 · Windows · Forward+ · 对照图原始尺寸 1600 × 900</p><a href="../results/final-playtest.txt">查看游戏测试记录 ↗</a></div>
+</main>
+<script>
+const pair=document.getElementById('pair'), tabs=Array.from(document.querySelectorAll('button[data-view]'));
+function selectTab(btn){
+  const k=btn.dataset.view;
+  tabs.forEach(t=>t.setAttribute('aria-pressed',String(t===btn)));
+  pair.classList.toggle('wide',k==='spawn');
+  pair.querySelectorAll('figure').forEach((fig,i)=>{
+    const file=(i?'after/':'before/')+k+'.png';
+    fig.querySelector('img').src=file;
+    fig.querySelector('img').alt=(i?'新人物 Kai ':'更换前的角色')+btn.textContent;
+    fig.querySelector('a').href=file;
+  });
+  document.getElementById('note').textContent=(k==='spawn'?'香樟街，两版默认游玩镜头。':k==='run'?'一号体育场，同一路段冲刺。':'图书馆前，同一机位。')+'点击画面可查看原图。';
+}
+tabs.forEach((btn,i)=>{
+  btn.addEventListener('click',()=>selectTab(btn));
+  btn.addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    const next=tabs[(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];
+    next.focus();selectTab(next);
+  });
+});
+</script>
+</body>
+</html>

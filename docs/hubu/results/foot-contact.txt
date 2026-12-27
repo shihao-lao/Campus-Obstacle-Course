@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+idle (0.0, -1.0) 0.00 m/s near=180/180 avg=0.08mm p90=0.11mm min=2.0mm lift=2.0mm hip=0.0mm planted=180 avg=0.08mm
+amble (0.0, -1.0) 0.82 m/s near=180/180 avg=0.41mm p90=1.41mm min=2.0mm lift=2.0mm hip=6.4mm planted=177 avg=0.42mm
+walk (0.0, -1.0) 1.32 m/s near=180/180 avg=0.59mm p90=1.97mm min=2.0mm lift=2.0mm hip=8.6mm planted=179 avg=0.59mm
+walk (0.0, -1.0) 1.72 m/s near=180/180 avg=0.76mm p90=2.35mm min=2.0mm lift=2.0mm hip=15.0mm planted=178 avg=0.76mm
+jog (0.0, -1.0) 2.40 m/s near=173/180 avg=1.24mm p90=3.35mm min=2.0mm lift=27.5mm hip=23.7mm planted=152 avg=0.89mm
+jog (0.0, -1.0) 4.10 m/s near=96/180 avg=2.17mm p90=5.55mm min=2.0mm lift=127.6mm hip=26.2mm planted=73 avg=1.63mm
+run (0.0, -1.0) 6.20 m/s near=82/180 avg=3.79mm p90=8.45mm min=2.0mm lift=132.9mm hip=30.8mm planted=53 avg=2.41mm
+sprint (0.0, -1.0) 8.40 m/s near=75/180 avg=6.92mm p90=12.99mm min=2.0mm lift=159.2mm hip=30.8mm planted=41 avg=3.46mm
+crouch (0.0, -1.0) 0.00 m/s near=180/180 avg=0.02mm p90=0.02mm min=2.0mm lift=2.0mm hip=0.2mm planted=180 avg=0.02mm
+creep (0.0, -1.0) 1.05 m/s near=180/180 avg=0.40mm p90=1.30mm min=2.0mm lift=2.0mm hip=7.8mm planted=178 avg=0.40mm
+jog (0.0, 1.0) 2.35 m/s near=180/180 avg=1.31mm p90=3.08mm min=2.0mm lift=24.9mm hip=28.0mm planted=156 avg=0.83mm
+jog (1.0, 0.0) 2.66 m/s near=180/180 avg=3.04mm p90=3.28mm min=2.0mm lift=23.2mm hip=30.8mm planted=158 avg=1.56mm
+jog (-1.0, 0.0) 2.66 m/s near=180/180 avg=3.06mm p90=3.29mm min=2.0mm lift=23.3mm hip=30.8mm planted=158 avg=1.56mm
+jog (0.707107, 0.707107) 2.35 m/s near=180/180 avg=0.80mm p90=1.66mm min=2.0mm lift=2.0mm hip=30.8mm planted=177 avg=0.75mm

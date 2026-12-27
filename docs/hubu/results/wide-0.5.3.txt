@@ -1,0 +1,67 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Laptop GPU
+
+Actor /root/HUBU/Explorer/Avatar rigs=1 skinned=8 primitives=0 meshes=8
+Rig /root/HUBU/Explorer/Avatar/Kai/Kai/Skeleton3D bones=59
+Asset res://assets/models/characters/kai.glb  version 0.5.3
+View spawn (1600, 900) saved=true
+Kai scale=(0.77, 0.84, 0.77) body=1.50999999046326 radius=0.23700000345707 camera=4.8
+View library (1600, 900) saved=true
+View walking (1600, 900) saved=true
+View sprint (1600, 900) saved=true
+Sprint arm=5.00172075465072 fov=64.9887466430664 speed=8.39999961853027
+View rest (1600, 900) saved=true
+Rest arm=4.78280836868286 fov=61.0175247192383
+View front (1600, 900) saved=true
+View side (1600, 900) saved=true
+View back (1600, 900) saved=true
+View portrait (1600, 900) saved=true
+View blink (1600, 900) saved=true
+View run (1600, 900) saved=true
+HUBU CHARACTER failed=false
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Laptop GPU
+
+At table (404.4734, 0.9, -284.2497) standing (405.088, 0.221719, -283.3133) offer=拾取沙湖咖啡
+Grip cup distance=0.0 delta=(0.0, 0.0, 0.0) facing=0.58083260059357
+Actions [&"walk", &"amble", &"idle", &"collect"] peak horizontal step=0.02945441193879 final=(404.8163, 0.132804, -283.9052)
+Entrance (110.6284, 4.62, -194.7772) source=944 moving=578 closed=1.0
+Entrance (116.7702, 4.62, -189.651) source=944 moving=578 closed=0.0
+Entrance (122.9121, 4.62, -184.5249) source=944 moving=578 closed=1.0
+Against closed panel (0.0, -0.000632, 0.248154)
+Door (110.6284, 4.62, -194.7772) player (109.8082, 4.620313, -193.7945) offer=打开图书馆移门
+Grip door distance=0.0 delta=(0.0, 0.0, 0.0) facing=-0.69550108909607
+Actions [&"idle", &"amble", &"walk", &"reach"] peak horizontal step=0.02945441193879 final=(110.2741, 4.619672, -194.3993)
+Through open panel (-0.029831, 0.002467, -1.190491)
+HUBU ACTIONS checks: 31 failed: 0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Landing 2 player=(352.36, 0.034609, -229.1) npc=(354.9, 0.036, -229.45)
+Landing 6 player=(191.0, -0.054375, -61.0) npc=(189.45, -0.055, -63.45)
+Landing 6 player=(191.0, -0.054375, -61.0) npc=(189.45, -0.055, -63.45)
+Lap 13/13 完赛用时    49.05 秒 at (186.5752, -0.052507, -56.52346)
+Landing 6 player=(191.0, -0.054375, -61.0) npc=(189.45, -0.055, -63.45)
+Landing 6 player=(191.0, -0.054375, -61.0) npc=(189.45, -0.055, -63.45)
+HUBU SPORTS checks: 106 failed: 0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Geometry: 9 districts, 1902 objects, 121 batches, 187 surfaces by name, 125 file textures, 10572038 triangles before LOD, 194061 collision triangles
+Avatar res://assets/models/characters/kai.glb rigs=1 bones=59 skinned=8 triangles=106318 complete PBR=3
+Player: jump 1.119m, move/sprint/orbit/aim/respawn exercised
+Motion: 14 clips, 52 animated joints, walk, jog, sprint, crouch, emotes and jump [&"takeoff", &"air", &"land", &"idle"] max hip step 0.031m
+Input: two pivots, normalized diagonal, walk, run, sprint, stop, backpedal and both side steps
+World -> image -> world: 1575 stations, largest round-trip error 0.0137m
+Map: 9 landings, position, zoom, drag, inset rejection, marker, travel and pause exercised
+Route B dorm to library 418.0m finish=(79.03759, -0.087506, -146.544)
+Route court to path 26.9m finish=(343.226, 0.036012, -253.4859)
+Route gym to path 3.3m finish=(372.9268, 0.040359, -260.2909)
+Route plaza to track 217.1m finish=(190.9041, -0.052507, -61.11291)
+Route library stairs 64.9m finish=(121.7205, 4.622482, -195.3575)
+Route external staircase 5.7m finish=(375.4622, 3.9189, -267.9806)
+Route history museum 21.3m finish=(144.3139, 0.182491, -166.4652)
+Route curb and B gate 6.2m finish=(413.3472, 0.090483, -277.5604)
+Route teaching block 11.9m finish=(-189.3284, -0.087506, 25.84094)
+Route Taoli 11.8m finish=(-123.7459, -0.022509, 348.5102)
+Route football 76.6m finish=(264.8484, -0.052506, -78.98646)
+Camera: arm at shop 0.02m, accumulated horizontal travel 951.6m
+HUBU PLAYTEST checks: 326 failed: 0

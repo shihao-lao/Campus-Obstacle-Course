@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/hubu/fenghua.glb" id="1_fenghua"]
+[ext_resource type="PackedScene" path="res://assets/models/hubu/retail.glb" id="2_retail"]
+
+[node name="FoodStreet" type="Node3D"]
+
+[node name="Fenghua" parent="." instance=ExtResource("1_fenghua")]
+
+[node name="Retail" parent="." instance=ExtResource("2_retail")]
+

@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/hubu/lane.glb" id="1_lane"]
+[ext_resource type="PackedScene" path="res://assets/models/hubu/canopy.glb" id="2_canopy"]
+
+[node name="CamphorLane" type="Node3D"]
+
+[node name="Lane" parent="." instance=ExtResource("1_lane")]
+
+[node name="Canopy" parent="." instance=ExtResource("2_canopy")]
+
+[node name="Bounce1" type="OmniLight3D" parent="."]
+position = Vector3(382.74, 4.6, -267.25)
+light_color = Color(1, 0.912, 0.796, 1)
+light_energy = 0.32
+light_specular = 0.2
+omni_range = 11.0
+omni_attenuation = 0.72
+distance_fade_enabled = true
+distance_fade_begin = 36.0
+distance_fade_length = 18.0
+
+[node name="Bounce2" type="OmniLight3D" parent="."]
+position = Vector3(401.12, 4.6, -278.42)
+light_color = Color(1, 0.912, 0.796, 1)
+light_energy = 0.34
+light_specular = 0.2
+omni_range = 11.0
+omni_attenuation = 0.72
+distance_fade_enabled = true
+distance_fade_begin = 36.0
+distance_fade_length = 18.0
+
+[node name="Bounce3" type="OmniLight3D" parent="."]
+position = Vector3(419.08, 4.6, -289.34)
+light_color = Color(1, 0.912, 0.796, 1)
+light_energy = 0.38
+light_specular = 0.2
+omni_range = 11.0
+omni_attenuation = 0.72
+distance_fade_enabled = true
+distance_fade_begin = 36.0
+distance_fade_length = 18.0
+
+[node name="Bounce4" type="OmniLight3D" parent="."]
+position = Vector3(433.61, 4.6, -298.17)
+light_color = Color(1, 0.912, 0.796, 1)
+light_energy = 0.3
+light_specular = 0.2
+omni_range = 11.0
+omni_attenuation = 0.72
+distance_fade_enabled = true
+distance_fade_begin = 36.0
+distance_fade_length = 18.0
+

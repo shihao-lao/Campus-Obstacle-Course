@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/explorer.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/player/student_avatar.gd" id="2_avatar"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/kai.glb" id="3_kai"]
+
+[ext_resource type="PackedScene" path="res://scenes/player/ground_contact.tscn" id="4_ground"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule_student"]
+radius = 0.237
+height = 1.51
+
+[node name="Explorer" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("1_player")
+
+[node name="Body" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.755, 0)
+shape = SubResource("Capsule_student")
+
+[node name="Avatar" type="Node3D" parent="."]
+scale = Vector3(0.77, 0.84, 0.77)
+script = ExtResource("2_avatar")
+
+[node name="Kai" parent="Avatar" instance=ExtResource("3_kai")]
+
+[node name="GroundContact" parent="Avatar" instance=ExtResource("4_ground")]
+
+[node name="Camera" type="Camera3D" parent="."]
+top_level = true
+current = true
+fov = 61.0
+near = 0.062
+far = 565.0

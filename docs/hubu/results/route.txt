@@ -1,0 +1,19 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+E 拾取沙湖咖啡 at (404.8165, 0.132803, -283.9063) picked=1 step=0
+E 拾取沙湖咖啡 at (397.402, 0.132494, -279.8928) picked=2 step=0
+E 拾取沙湖咖啡 at (414.4495, 0.132494, -290.2229) picked=3 step=0
+E 打开图书馆移门 at (110.2263, 4.622472, -194.3415) picked=3 step=0
+E 关闭图书馆移门 at (112.0308, 4.620221, -194.4544) picked=3 step=0
+E 打开图书馆移门 at (110.8157, 4.622431, -195.4627) picked=3 step=0
+Crossed both ways 1
+E 关闭图书馆移门 at (117.5811, 4.622478, -188.2005) picked=3 step=0
+E 打开图书馆移门 at (116.6225, 4.619287, -189.0098) picked=3 step=0
+E 关闭图书馆移门 at (118.1725, 4.618695, -189.3278) picked=3 step=0
+E 打开图书馆移门 at (116.9576, 4.620391, -190.3365) picked=3 step=0
+Crossed both ways 2
+E 打开图书馆移门 at (122.7608, 4.622426, -183.8808) picked=3 step=0
+E 关闭图书馆移门 at (124.3142, 4.622494, -184.2014) picked=3 step=0
+E 打开图书馆移门 at (123.0994, 4.622485, -185.2104) picked=3 step=0
+Crossed both ways 3
+HUBU ROUTE checks: 90 failed: 0, ticks=5648 movement=167.1m

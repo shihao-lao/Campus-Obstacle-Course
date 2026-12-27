@@ -1,0 +1,22 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Geometry: 9 districts, 1902 objects, 121 batches, 187 surfaces by name, 125 file textures, 10572038 triangles before LOD, 194061 collision triangles
+Avatar res://assets/models/characters/kai.glb rigs=1 bones=59 skinned=8 triangles=106318 complete PBR=3
+Player: jump 1.119m, move/sprint/orbit/aim/respawn exercised
+Motion: 14 clips, 52 animated joints, walk, jog, sprint, crouch, emotes and jump [&"takeoff", &"air", &"land", &"idle"] max hip step 0.031m
+Input: two pivots, normalized diagonal, walk, run, sprint, stop, backpedal and both side steps
+World -> image -> world: 1575 stations, largest round-trip error 0.0137m
+Map: 9 landings, position, zoom, drag, inset rejection, marker, travel and pause exercised
+Route B dorm to library 417.9m finish=(79.04539, -0.087505, -146.5529)
+Route court to path 27.0m finish=(343.2151, 0.038052, -253.5416)
+Route gym to path 3.4m finish=(372.8658, 0.040122, -260.3776)
+Route plaza to track 217.0m finish=(190.9305, -0.052507, -61.08174)
+Route library stairs 64.9m finish=(121.7022, 4.622478, -195.3363)
+Route external staircase 5.7m finish=(375.4566, 3.935403, -267.9769)
+Route history museum 21.3m finish=(144.3174, 0.182466, -166.4694)
+Route curb and B gate 6.2m finish=(413.3479, 0.090486, -277.559)
+Route teaching block 11.9m finish=(-189.34, -0.087504, 25.82941)
+Route Taoli 11.9m finish=(-123.768, -0.022506, 348.4488)
+Route football 76.6m finish=(264.8473, -0.052507, -78.98637)
+Camera: arm at shop 0.08m, accumulated horizontal travel 951.6m
+HUBU PLAYTEST checks: 323 failed: 0

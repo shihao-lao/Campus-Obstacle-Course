@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/maps/campus_layout.tscn" id="1_site"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/residence.tscn" id="2_dorm"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/food_street.tscn" id="3_shops"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/library.tscn" id="4_books"]
+[ext_resource type="PackedScene" path="res://scenes/props/basketball_courts.tscn" id="5_courts"]
+[ext_resource type="PackedScene" path="res://scenes/props/camphor_lane.tscn" id="6_lane"]
+[ext_resource type="PackedScene" path="res://scenes/maps/daylight.tscn" id="7_sky"]
+[ext_resource type="PackedScene" path="res://scenes/player/explorer.tscn" id="8_visitor"]
+[ext_resource type="Script" path="res://scripts/world/hubu.gd" id="9_map"]
+[ext_resource type="Script" path="res://scripts/systems/exploration_hud.gd" id="10_hud"]
+[ext_resource type="Script" path="res://scripts/systems/campus_map.gd" id="11_guide"]
+[ext_resource type="PackedScene" path="res://scenes/props/landscape.tscn" id="12_garden"]
+
+[ext_resource type="Script" path="res://scripts/world/campus_actions.gd" id="13_interact"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="14_title"]
+[ext_resource type="Script" path="res://scripts/ui/menu_camera.gd" id="15_cam"]
+[ext_resource type="Script" path="res://scripts/systems/audio_manager.gd" id="16_audio"]
+
+[node name="HUBU" type="Node3D"]
+physics_interpolation_mode = 2
+script = ExtResource("9_map")
+
+[node name="Daylight" parent="." instance=ExtResource("7_sky")]
+
+[node name="CampusLayout" parent="." instance=ExtResource("1_site")]
+
+[node name="Residence" parent="." instance=ExtResource("2_dorm")]
+
+[node name="FoodStreet" parent="." instance=ExtResource("3_shops")]
+
+[node name="Library" parent="." instance=ExtResource("4_books")]
+
+[node name="BasketballCourts" parent="." instance=ExtResource("5_courts")]
+
+[node name="CamphorLane" parent="." instance=ExtResource("6_lane")]
+
+[node name="Landscape" parent="." instance=ExtResource("12_garden")]
+
+[node name="Explorer" parent="." instance=ExtResource("8_visitor")]
+physics_interpolation_mode = 1
+position = Vector3(410.25, 0.08, -282.9)
+
+[node name="CampusActions" type="Node3D" parent="."]
+script = ExtResource("13_interact")
+
+[node name="MenuCamera" type="Camera3D" parent="."]
+far = 565.0
+script = ExtResource("15_cam")
+
+[node name="Sound" type="Node" parent="."]
+script = ExtResource("16_audio")
+
+[node name="Guide" type="CanvasLayer" parent="."]
+
+[node name="Shade" type="ColorRect" parent="Guide"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.02,0.08,0.07,0.0)
+
+[node name="HUD" type="Control" parent="Guide"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_hud")
+
+[node name="Map" type="Control" parent="Guide"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("11_guide")
+
+[node name="MainMenu" parent="Guide" instance=ExtResource("14_title")]
+
+[node name="Curtain" type="ColorRect" parent="Guide"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.015,0.06,0.05,1.0)

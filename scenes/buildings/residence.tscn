@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/hubu/apartments.glb" id="1_apartments"]
+
+[node name="Residence" type="Node3D"]
+
+[node name="Apartments" parent="." instance=ExtResource("1_apartments")]
+
+[node name="Bounce1" type="OmniLight3D" parent="."]
+position = Vector3(409.37, 4.2, -283.7)
+light_color = Color(1, 0.912, 0.796, 1)
+light_energy = 0.46
+light_specular = 0.2
+omni_range = 9.0
+omni_attenuation = 0.72
+distance_fade_enabled = true
+distance_fade_begin = 36.0
+distance_fade_length = 18.0
+

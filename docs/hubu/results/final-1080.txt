@@ -1,0 +1,23 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Laptop GPU
+
+HUBU | NVIDIA GeForce RTX 4060 Laptop GPU | (1920, 1080) | forward_plus quality=1 msaa=1 cap=90 vsync_mode=1
+lane  n=582 elapsed=7.01s mean=83.1 fps p95=14.00ms p99=14.26ms max=15.49ms over_16.67ms=0.00%
+  moved=57.61m at (360.9947, 0.043488, -253.0233) draws<=3292 primitives<=17335132 graphics=962.5MiB
+gym  n=604 elapsed=7.00s mean=86.3 fps p95=14.07ms p99=14.42ms max=14.57ms over_16.67ms=0.00%
+  moved=0.00m at (374.82, 0.124969, -257.6) draws<=3094 primitives<=18493750 graphics=962.5MiB
+court  n=630 elapsed=7.00s mean=90.0 fps p95=12.75ms p99=13.21ms max=13.73ms over_16.67ms=0.00%
+  moved=27.18m at (329.2594, 0.008436, -243.4236) draws<=2833 primitives<=11385934 graphics=962.5MiB
+books  n=630 elapsed=7.00s mean=90.0 fps p95=12.66ms p99=13.25ms max=14.16ms over_16.67ms=0.00%
+  moved=28.42m at (97.52379, 0.043405, -168.0498) draws<=1922 primitives<=6649770 graphics=962.5MiB
+hall  n=630 elapsed=7.00s mean=90.0 fps p95=13.01ms p99=13.39ms max=14.29ms over_16.67ms=0.00%
+  moved=0.00m at (129.24, 0.031406, -151.68) draws<=1980 primitives<=6534419 graphics=962.5MiB
+plaza  n=630 elapsed=7.00s mean=90.0 fps p95=12.38ms p99=12.79ms max=13.11ms over_16.67ms=0.00%
+  moved=57.61m at (80.12084, -0.087505, -149.3019) draws<=1902 primitives<=7058942 graphics=962.5MiB
+field  n=630 elapsed=7.00s mean=90.0 fps p95=12.30ms p99=12.71ms max=13.42ms over_16.67ms=0.00%
+  moved=57.61m at (243.6306, -0.052507, -84.4271) draws<=1595 primitives<=5449838 graphics=962.5MiB
+teaching  n=631 elapsed=7.01s mean=90.0 fps p95=12.09ms p99=12.51ms max=12.80ms over_16.67ms=0.00%
+  moved=0.00m at (-180.91, -0.089375, 34.2) draws<=954 primitives<=5804616 graphics=962.5MiB
+taoli  n=631 elapsed=7.01s mean=90.0 fps p95=12.08ms p99=12.52ms max=13.88ms over_16.67ms=0.00%
+  moved=0.00m at (-119.74, -0.024844, 359.64) draws<=804 primitives<=4736682 graphics=962.5MiB
+all  n=5598 elapsed=63.04s mean=88.8 fps p95=13.21ms p99=14.07ms max=15.49ms over_16.67ms=0.00%

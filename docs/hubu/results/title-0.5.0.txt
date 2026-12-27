@@ -1,0 +1,79 @@
+HUBU 0.5.0 | Windows x64 | Godot 4.8 | Forward+
+SHA256  663C0BE8362914E5F84432A1BA863727987C396C788829F6415FC7A0C3935800
+
+boot-7204.log
+HUBU TITLE ready  frozen=true  camera=true  menu=true
+
+boot-36936.log
+HUBU TITLE ready  frozen=true  camera=true  menu=true
+
+title-render.log
+HUBU TITLE ready  frozen=true  camera=true  menu=true
+home (1920, 1080)
+controls (1920, 1080)
+about (1920, 1080)
+library (1920, 1080)
+settings (1920, 1080)
+tour (1920, 1080)
+pause (1920, 1080)
+Round trip 1 failures=0
+Round trip 2 failures=0
+Round trip 3 failures=0
+Round trip 4 failures=0
+Round trip 5 failures=0
+HUBU TITLE checks: 87 failed: 0
+
+title-restart.log
+HUBU TITLE ready  frozen=true  camera=true  menu=true
+HUBU TITLE checks: 4 failed: 0
+
+title.log
+HUBU TITLE ready  frozen=true  camera=true  menu=true
+Round trip 1 failures=0
+Round trip 2 failures=0
+Round trip 3 failures=0
+Round trip 4 failures=0
+Round trip 5 failures=0
+HUBU TITLE checks: 84 failed: 0
+
+restart.log
+HUBU TITLE ready  frozen=true  camera=true  menu=true
+HUBU TITLE checks: 3 failed: 0
+
+playtest.log
+HUBU PLAYTEST checks: 324 failed: 0
+
+route.log
+HUBU ROUTE checks: 90 failed: 0, ticks=5648 movement=167.1m
+
+kerb.log
+HUBU KERB checks: 63 failed: 0
+
+actions.log
+HUBU ACTIONS checks: 31 failed: 0
+
+actor.log
+HUBU CHARACTER failed=false
+
+views.log
+View entry (1920, 1080) saved=true
+View map (1920, 1080) saved=true
+View zoom (1920, 1080) saved=true
+View selected (1920, 1080) saved=true
+View towards (1920, 1080) saved=true
+View stop0 (1920, 1080) saved=true
+View stop1 (1920, 1080) saved=true
+View stop2 (1920, 1080) saved=true
+View stop3 (1920, 1080) saved=true
+View stop4 (1920, 1080) saved=true
+View stop5 (1920, 1080) saved=true
+View stop6 (1920, 1080) saved=true
+View stop7 (1920, 1080) saved=true
+View stop8 (1920, 1080) saved=true
+View menu (1920, 1080) saved=true
+View high (1920, 1080) saved=true
+View low (1920, 1080) saved=true
+HUBU VISUAL failed: 0
+
+quality.log
+HUBU QUALITY 12 switches and resume passed

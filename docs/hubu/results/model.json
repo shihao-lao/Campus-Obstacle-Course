@@ -1,0 +1,168 @@
+{
+  "input": "hubu_G_v013.blend",
+  "source_sha256": "075472565e20043259a08ec77683c2cd5e8a69ee95fb67f688094cd2fd332c23",
+  "plan_sha256": "b6a08bed0dd4483f3c7ba32d6caa6a7c20cb9ecad82c518cefbcb753313701c9",
+  "inventory": {
+    "file_version": [
+      5,
+      3,
+      31
+    ],
+    "blender": "5.3.1",
+    "units": "METRIC",
+    "scale": 1.0,
+    "types": {
+      "LIGHT": 13,
+      "CAMERA": 40,
+      "EMPTY": 121,
+      "MESH": 1999
+    },
+    "active_camera": "G13 · lane",
+    "resolution": [
+      1728,
+      1192
+    ],
+    "engine": "CYCLES",
+    "color": [
+      "AgX",
+      "AgX - Medium High Contrast",
+      0.17000000178813934
+    ],
+    "world": "F · 冬日蓝天",
+    "groups": 50,
+    "images": 110,
+    "packed": 110,
+    "materials": 195,
+    "meshes": 373,
+    "actions": 0,
+    "armatures": 0,
+    "libraries": 0,
+    "parents": 2062,
+    "visible_meshes": 1902,
+    "nodes": {
+      "BSDF_PRINCIPLED": 195,
+      "OUTPUT_MATERIAL": 195,
+      "TEX_IMAGE": 126,
+      "MIX_RGB": 17,
+      "BUMP": 23,
+      "RGBTOBW": 4,
+      "MAP_RANGE": 4,
+      "MIX_SHADER": 1,
+      "BSDF_TRANSPARENT": 1,
+      "GROUP": 15,
+      "MIX": 15,
+      "ATTRIBUTE": 15,
+      "SEPARATE_COLOR": 30,
+      "NORMAL_MAP": 15,
+      "UVMAP": 20,
+      "FRAME": 5,
+      "MATH": 20
+    },
+    "mirrors": 0,
+    "modifiers": {
+      "SOLIDIFY": 1
+    },
+    "bounds": [
+      [
+        -464.48877,
+        -459.68869,
+        -4.59
+      ],
+      [
+        459.881409,
+        615.115112,
+        57.024769
+      ]
+    ],
+    "totals": {
+      "vertices": 11087310,
+      "faces": 8529780,
+      "triangles": 10572042,
+      "degenerate": 4
+    },
+    "unique": {
+      "vertices": 1546082,
+      "faces": 1230585,
+      "triangles": 1722778,
+      "degenerate": 4
+    }
+  },
+  "site_m2": 512178.852,
+  "uv_sets_per_mesh": {
+    "none": 237,
+    "Photographic UV": 98,
+    "UVMap": 33,
+    "UVMap / UVMap.001": 5
+  },
+  "reversed_closed_shells": [
+    "E / 球场端 · 深灰顺坡压型板",
+    "E / 内院后折翼 · 斜排压型板"
+  ],
+  "filtered_triangles": {
+    "G · 轮廓 hi": 4
+  },
+  "districts": {
+    "apartments": {
+      "objects": 980,
+      "triangles": 2204876,
+      "geometry_resources": 25,
+      "sha256": "ede12adff79a127cca30ad5edc8d1872d94a802865908e0465deab561cac9449"
+    },
+    "buildings": {
+      "objects": 174,
+      "triangles": 121628,
+      "geometry_resources": 174,
+      "sha256": "2d7f090d5ad80cee2cc4f88af6def3382659bf8e0420d9fa1377db5f0d33352a"
+    },
+    "canopy": {
+      "objects": 198,
+      "triangles": 6843312,
+      "geometry_resources": 12,
+      "sha256": "59ebaec7f9ddd207494d77d98dbf1d8a8550ea19f954eee90d90343fc1d0a725"
+    },
+    "courts": {
+      "objects": 150,
+      "triangles": 447348,
+      "geometry_resources": 14,
+      "sha256": "f949fa04b1535d56a56a15d1259f10e909e6ca4e2bc898f6ebe315d4e2f97c1e"
+    },
+    "fenghua": {
+      "objects": 43,
+      "triangles": 171564,
+      "geometry_resources": 20,
+      "sha256": "f48fe8eea0cf03bba584b08ca7bb31ce20a2269cae1bee7b5ca68d1ebbe4246c"
+    },
+    "grounds": {
+      "objects": 10,
+      "triangles": 3126,
+      "geometry_resources": 10,
+      "sha256": "5dc2ea8c19aa9a76a0dc8322c844c4270b4b38adfc0c73627d83e3dee0238841"
+    },
+    "lane": {
+      "objects": 17,
+      "triangles": 76152,
+      "geometry_resources": 17,
+      "sha256": "dc0e229a6a3b7c9a2ef2e38f0c2b65517df2cea4837a86e1edcef444bb4bd66c"
+    },
+    "library": {
+      "objects": 62,
+      "triangles": 576544,
+      "geometry_resources": 62,
+      "sha256": "740a07fc2635c9a9940bf3c356a045e6334c51c8f82981e1477fcb56672cf0f9"
+    },
+    "retail": {
+      "objects": 268,
+      "triangles": 127488,
+      "geometry_resources": 30,
+      "sha256": "a2e2ae183d42458fa6e07239d8854de98482a7c4c3d4d1cd9426921e5884bc9b"
+    }
+  },
+  "materials_in_game": 187,
+  "linked_surface_textures": 125,
+  "baked_map_types": {
+    "normal": 35,
+    "base": 72,
+    "orm": 18
+  },
+  "unique_meshes_visible": 362
+}

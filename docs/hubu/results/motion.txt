@@ -1,0 +1,18 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Laptop GPU
+
+Frame 0  idle  (410.25, 0.04091, -282.9)
+Frame 48  amble  (410.2468, 0.043472, -282.8979)
+Frame 52  walk  (410.2016, 0.043466, -282.869)
+Frame 186  jog  (407.6983, 0.043474, -281.2675)
+Frame 371  run  (226.6576, -0.052507, -78.92353)
+Frame 376  sprint  (227.1915, -0.052507, -78.97213)
+Frame 411  takeoff  (232.0602, 0.058446, -79.41547)
+Frame 426  air  (234.1515, 1.027613, -79.6059)
+Frame 450  land  (237.4976, -0.052497, -79.91058)
+Frame 514  brake  (245.3806, -0.052507, -80.62839)
+Frame 564  crouch  (352.36, 0.03625, -229.1)
+Frame 614  creep  (352.3635, 0.037711, -229.0984)
+Frame 750  talk  (79.0, -0.089375, -146.5)
+Frame 938  dance  (79.0, -0.089375, -146.5)
+Motion replay: 14 states, 1080 frames

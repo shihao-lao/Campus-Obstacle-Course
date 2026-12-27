@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/hubu/grounds.glb" id="1_grounds"]
+[ext_resource type="PackedScene" path="res://assets/models/hubu/buildings.glb" id="2_buildings"]
+[ext_resource type="Script" path="res://scripts/world/site_finishes.gd" id="3_site"]
+
+[node name="CampusLayout" type="Node3D"]
+script = ExtResource("3_site")
+
+[node name="Grounds" parent="." instance=ExtResource("1_grounds")]
+
+[node name="Buildings" parent="." instance=ExtResource("2_buildings")]
+
