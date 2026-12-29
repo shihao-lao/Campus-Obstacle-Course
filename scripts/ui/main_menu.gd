@@ -3,7 +3,7 @@ extends "res://scripts/ui/title_art.gd"
 const Info = preload("res://scripts/ui/menu_info.gd")
 const Options = preload("res://scripts/ui/settings_menu.gd")
 enum Screen { TITLE, SETTINGS, CONTROLS, ABOUT, LEAVE, QUIT }
-const COMMANDS := ["start","tour","controls","settings","about","quit","music","settings","prev","next"]
+const COMMANDS := ["start","tour","controls","settings","about","quit","music","settings","prev","next","basketball"]
 signal command(action: String)
 signal cue(kind: String)
 var options:=Options.new()
@@ -19,9 +19,8 @@ func open(kind: Screen, values: Dictionary, initial:=0) -> void:
     pressed=-1
     music_enabled=bool(values.enabled and values.music)
     if kind==Screen.SETTINGS: options.open(values)
-    if kind==Screen.TITLE:
-        reveal=0.
-        for i in ITEMS.size(): offset[i]=1. if chosen==i else 0.
+    focus_motion.reset(14 if kind==Screen.SETTINGS else ITEMS.size(),chosen)
+    if kind==Screen.TITLE: reveal=0.
     if animation: animation.kill()
     modulate.a=0.
     show()
@@ -30,11 +29,13 @@ func open(kind: Screen, values: Dictionary, initial:=0) -> void:
     queue_redraw()
 
 func _process(delta: float) -> void:
-    if not visible or screen!=Screen.TITLE: return
-    reveal+=delta
-    for i in ITEMS.size():
-        offset[i]=move_toward(offset[i],1. if i==chosen else 0.,delta*6.)
-    queue_redraw()
+    if not visible: return
+    var changed:=focus_motion.advance(chosen,delta)
+    if screen==Screen.TITLE and (reveal<.65 or last_view!=camera.index):
+        reveal+=delta
+        last_view=camera.index
+        changed=true
+    if changed: queue_redraw()
 
 func confirm_box(i: int) -> Rect2:
     return Rect2(452+196*i,391,180,46)
@@ -81,7 +82,8 @@ func activate(id: int, direction:=1) -> void:
     queue_redraw()
 
 func key(code: int) -> void:
-    if code==KEY_ESCAPE: command.emit("quit" if screen==Screen.TITLE else "back")
+    if code==KEY_V and screen==Screen.TITLE: command.emit("basketball")
+    elif code==KEY_ESCAPE: command.emit("quit" if screen==Screen.TITLE else "back")
     elif code in [KEY_ENTER,KEY_KP_ENTER]: activate(chosen)
     elif code in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
         var d: int=-1 if code in [KEY_UP,KEY_W,KEY_LEFT,KEY_A] else 1
@@ -99,11 +101,16 @@ func _gui_input(event: InputEvent) -> void:
     if not (event is InputEventMouseMotion or event is InputEventMouseButton): return
     var p: Vector2=event.position
     var id:=hit(p)
+    var previous:=hover
     hover=id
     if event is InputEventMouseMotion:
         if screen==Screen.SETTINGS and options.dragging>=0:
             options.drag(p.x)
-        elif pressed<0: select(id)
+        else:
+            if pressed<0: select(id)
+            if previous==id:
+                accept_event()
+                return
     elif event.button_index==MOUSE_BUTTON_LEFT:
         if event.pressed:
             pressed=id
@@ -137,6 +144,6 @@ func _draw() -> void:
             panel(Rect2(376,238,528,245),Color("112f2dfc"),17,SUBTLE)
             var leave:=screen==Screen.LEAVE
             label(Vector2(640,307),"确定返回主菜单吗？" if leave else "确定要离开校园吗？",26,PAPER,true,true)
-            label(Vector2(640,352),"本次漫游进度将结束。" if leave else "退出后将关闭游戏。",16,STROKE,false,true)
+            label(Vector2(640,352),"本轮学分、金币、任务和车辆将重置。",16,STROKE,false,true)
             button(confirm_box(0),"取消",0)
             button(confirm_box(1),"返回主菜单" if leave else "确认退出",1)

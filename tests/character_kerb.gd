@@ -2,6 +2,7 @@ extends SceneTree
 
 # The two successive edges on the street in front of the first coffee cup used
 # to stop a slow character. Test 3 approach angles and 3 frame offsets per pace.
+const Pace = preload("res://scripts/world/campus_config.gd")
 const DT:=1./60.
 var actor
 var cup:Node3D
@@ -16,17 +17,15 @@ func traverse(speed:float, heading:float, phase:float) -> void:
     var axis:=direct.rotated(Vector3.UP,heading)
     var start:=cup.global_position+direct*2.38+axis*(1.50+speed*phase*DT)-Vector3.UP*.80
     actor.relocate(start,atan2(axis.x,axis.z),-.14)
-    actor.strolling=speed in [.82,1.32]
-    actor.precision=speed in [.82,1.72,6.2]
     for i in 30:actor.travel(Vector2.ZERO,false,false,DT)
-    actor.set_crouch(speed==1.05)
+    actor.set_crouch(speed==Pace.CROUCH)
     var max_rise:=0.
     var stalled:=0
     var frames:=0
     var peak_speed:=0.
     for i in int(5./speed*60.)+20:
         var old:Vector3=actor.position
-        actor.travel(Vector2.UP,speed>=6.2,false,DT)
+        actor.travel(Vector2.UP,speed==Pace.SPRINT,false,DT)
         peak_speed=maxf(peak_speed,actor.speed)
         max_rise=maxf(max_rise,actor.position.y-old.y)
         if actor.position.distance_to(old)<.0001: stalled+=1
@@ -52,7 +51,7 @@ func run() -> void:
     actor.frozen=true
     await physics_frame
     for heading in [0.,-.30,.30]:
-        for speed in [.82,1.05,1.32,1.72,4.1,6.2,8.4]:
+        for speed in [Pace.CROUCH,Pace.WALK,Pace.SPRINT]:
             for phase in [0.,.333,.667]:
                 traverse(speed,heading,phase)
                 await physics_frame

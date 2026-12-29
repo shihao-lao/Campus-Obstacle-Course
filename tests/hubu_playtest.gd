@@ -121,10 +121,10 @@ func inventory() -> void:
         objects+=n
     print("Geometry: %d districts, %d objects, %d batches, %d surfaces by name, %d file textures, %d triangles before LOD, %d collision triangles" % [
         count,objects,batches,materials.size(),textures.size(),tris,terrain])
-    check(count==9 and objects==1902 and batches>0,"v013 visible mesh instances")
-    check(tris==10572038,"v013 triangle count "+str(tris))
+    check(count==19 and objects==10442 and batches>0,"v019 visible mesh instances")
+    check(tris==103760242,"v019 triangle count "+str(tris))
     check(empty==0 and missing==0 and invalid==0,"valid meshes, material slots and transforms")
-    check(materials.size()>=185 and textures.size()>=120,"surface resources linked")
+    check(materials.size()>=555 and textures.size()>=410,"surface resources linked")
     check(app.find_children("*","OccluderInstance3D",true,false).size()>=80,"occlusion meshes")
     check(panel.PLAN.get_size()==Vector2(1920,1418),"original campus diagram")
     var plan=app.get_node("Landscape").plan
@@ -171,7 +171,7 @@ func user_controls() -> void:
     for code in [KEY_W,KEY_A,KEY_S,KEY_D]:
         var before := point()
         keyboard(code,true)
-        await frames(20)
+        await frames(42)
         keyboard(code,false)
         await frames(11)
         var dir := (point()-before).rotated(p.yaw)
@@ -181,7 +181,7 @@ func user_controls() -> void:
     await frames(11)
     check(absf(p.speed-p.walk_speed)<.05,"walking speed")
     keyboard(KEY_SHIFT,true)
-    await frames(12)
+    await frames(16)
     check(absf(p.speed-p.run_speed)<.05,"sprint speed")
     keyboard(KEY_W,false)
     keyboard(KEY_SHIFT,false)
@@ -212,11 +212,11 @@ func user_controls() -> void:
     check(p.arm>3.6,"camera recovery")
     p.position.y=-10.
     await frames(18)
-    check(point().distance_to(Atlas.stop_point(0))<.1 and p.is_on_floor(),"fall recovery")
+    check(point().distance_to(Atlas.stop_point(Atlas.START))<.1 and p.is_on_floor(),"fall recovery")
     app.arrive(3)
     tap(KEY_R)
     await frames(20)
-    check(point().distance_to(Atlas.stop_point(0))<.1,"manual reset")
+    check(point().distance_to(Atlas.stop_point(Atlas.START))<.1,"manual reset")
     print("Player: jump %.3fm, move/sprint/orbit/aim/respawn exercised" % (top-ground))
 
 
@@ -246,14 +246,14 @@ func extended_controls() -> void:
     keyboard(KEY_D,false)
     keyboard(KEY_X,true)
     await frames(22)
-    check(absf(p.speed-1.72)<.04 and anim.state==&"walk","X regular walk")
+    check(absf(p.speed-p.walk_speed)<.04 and anim.state==&"walk","X leaves walk unchanged")
     tap(KEY_Z)
     await frames(18)
-    check(absf(p.speed-.82)<.04 and anim.state==&"amble","reduced pace")
+    check(absf(p.speed-p.walk_speed)<.04 and anim.state==&"walk","Z leaves walk unchanged")
     tap(KEY_Z)
     keyboard(KEY_SHIFT,true)
     await frames(24)
-    check(absf(p.speed-6.2)<.05 and anim.state==&"run","X with Shift fast run")
+    check(absf(p.speed-p.run_speed)<.05 and anim.state==&"sprint","X leaves Shift run unchanged")
     keyboard(KEY_X,false)
     await frames(12)
     check(anim.state==&"sprint","sprint band")
@@ -275,7 +275,7 @@ func extended_controls() -> void:
     for code in [KEY_S,KEY_A,KEY_D]:
         var prev := point()
         keyboard(code,true)
-        await frames(28)
+        await frames(34)
         var wish: Vector2={KEY_S:Vector2.DOWN,KEY_A:Vector2.LEFT,KEY_D:Vector2.RIGHT}[code]
         check(anim.direction.dot(wish)>.96 and (point()-prev).rotated(p.yaw).dot(wish)>.69, "strafe or back-step "+str(code))
         check(absf(angle_difference(p.model.rotation.y,p.yaw))<.06,"focus holds facing")
@@ -284,7 +284,7 @@ func extended_controls() -> void:
     button(Vector2(470,340),MOUSE_BUTTON_RIGHT,false)
     app.arrive(0)
     await frames(18)
-    print("Input: two pivots, normalized diagonal, walk, run, sprint, stop, backpedal and both side steps")
+    print("Input: two pivots, normalized diagonal, walk, Shift run, stop, backpedal and both side steps")
 
 
 func motion_controls() -> void:
@@ -320,19 +320,18 @@ func motion_controls() -> void:
     check(anim.state==&"idle","toggle dance")
     tap(KEY_G)
     await frames(14)
-    tap(KEY_Z)
     keyboard(KEY_W,true)
     await frames(30)
-    check(anim.state==&"walk" and anim.emote==&"" and absf(p.speed-p.stroll_speed)<.04,"stroll interrupts dance")
+    check(anim.state==&"walk" and anim.emote==&"" and absf(p.speed-p.walk_speed)<.04,"walk interrupts dance")
     keyboard(KEY_SHIFT,true)
     await frames(24)
-    check(anim.state==&"sprint" and absf(p.speed-p.run_speed)<.05,"sprint overrides stroll")
+    check(anim.state==&"sprint" and absf(p.speed-p.run_speed)<.05,"Shift starts running")
     keyboard(KEY_SHIFT,false)
     await frames(24)
-    check(anim.state==&"walk","stroll resumes")
+    check(anim.state==&"walk" and absf(p.speed-p.walk_speed)<.04,"release Shift resumes walk")
     tap(KEY_Z)
     await frames(19)
-    check(anim.state==&"jog" and absf(p.speed-p.walk_speed)<.04,"normal pace")
+    check(anim.state==&"walk" and absf(p.speed-p.walk_speed)<.04,"Z cannot toggle jog")
     keyboard(KEY_W,false)
     await frames(24)
     keyboard(KEY_CTRL,true)
@@ -445,6 +444,10 @@ func map_controls() -> void:
     check(not app.hud.target.is_finite(),"remove map marker")
     click(panel.screen(Vector2(1660,1060)))
     check(not app.hud.target.is_finite() and not panel.note.is_empty(),"no false travel in inset")
+    click(panel.section(1).get_center())
+    check(panel.tab==1 and panel.row(17).has_area() and not panel.row(3).has_area(),"new sites tab")
+    tap(KEY_TAB)
+    check(panel.tab==0 and panel.row(3).has_area(),"keyboard switch back")
     click(panel.row(3).get_center())
     check(panel.selected==3 and app.hud.target==Atlas.stop_point(3),"select library by mouse")
     tap(KEY_M)
@@ -454,7 +457,11 @@ func map_controls() -> void:
     check(app.page==0 and point().distance_to(Atlas.stop_point(3))<.1,"mouse travel")
     for i in Atlas.STOPS.size():
         tap(KEY_M)
-        tap(KEY_1+i)
+        if i<9: tap(KEY_1+i)
+        else:
+            tap(KEY_0)
+            for _j in i-9: tap(KEY_DOWN)
+            check(panel.tab==1 and panel.row(i).has_area(),"tab tracks "+str(i))
         check(panel.selected==i,"key selects destination "+str(i))
         tap(KEY_ENTER)
         await frames(22)
@@ -528,11 +535,15 @@ func route(name: String, start: Vector3, destinations: Array, sprint := true) ->
 
 func routes() -> void:
     var door := Atlas.stop_point(3)
-    await route("B dorm to library",Atlas.STOPS[0][2],[Vector2(389.5,-270.35),Vector2(372.85,-260.4),Vector2(361.7,-253.65),Vector2(354.75,-249.25),Vector2(343.2,-253.62),Vector2(324,-235),Vector2(282,-212),Vector2(241,-215),Vector2(227,-211.8),Vector2(141,-121.4),Vector2(116,-153),Vector2(91,-159),door])
+    await route("B dorm to library",Atlas.STOPS[0][2],[Vector2(389.5,-270.35),Vector2(372.85,-260.4),Vector2(361.7,-253.65),Vector2(354.75,-249.25),Vector2(343.2,-253.62),Vector2(324,-235),Vector2(320,-230),Vector2(282,-212),Vector2(241,-215),Vector2(227,-211.8),Vector2(141,-121.4),Vector2(116,-153),Vector2(91,-159),Vector2(81,-151),door])
+    await route("stone to library",Atlas.STOPS[Atlas.START][2],[Vector2(119,-146),Vector2(91,-159),Vector2(81,-151),door])
     await route("court to path",Atlas.STOPS[2][2],[Vector2(345,-241),Vector2(343.2,-253.62)])
     await route("gym to path",Atlas.STOPS[1][2],[Vector2(372.85,-260.4)])
-    await route("plaza to track",Atlas.STOPS[5][2],[door,Vector2(91,-159),Vector2(116,-153),Vector2(141,-121.4),Vector2(157,-101),Vector2(191,-61)])
-    await route("library stairs",Atlas.STOPS[3][2],[Vector2(91,-159),Vector2(105.4,-176),Vector2(114.28,-186.6),Vector2(117.5,-190.45),Vector2(121.8,-195.45)],false)
+    await route("plaza to track",Atlas.STOPS[5][2],[door,Vector2(81,-151),Vector2(91,-159),
+        Vector2(116,-153),Vector2(141,-121.4),Vector2(157,-101),Vector2(190,-104),
+        Vector2(194.28,-108.62),Vector2(196.764,-103.16),Vector2(199.248,-97.7),
+        Vector2(216,-84),Vector2(230,-77),Vector2(271,-55),Atlas.stop_point(6)])
+    await route("library stairs",Atlas.STOPS[3][2],[Vector2(81,-151),Vector2(91,-159),Vector2(96.3,-162.8),Vector2(105.4,-176),Vector2(114.28,-186.6),Vector2(117.5,-190.45),Vector2(121.8,-195.45)],false)
     check(absf(p.position.y-4.62)<.12,"library entrance level")
     check(await reach(Vector2(115.1,-187.6),false) and await reach(Vector2(104,-174.2),false) and p.position.y<.3,"stairs descent")
     await route("external staircase",Vector3(380.24,.18,-271.13),[Vector2(375.34,-267.9)],false)

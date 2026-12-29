@@ -3,10 +3,12 @@ extends Camera3D
 const Atlas = preload("res://scripts/world/campus_atlas.gd")
 # Stop, eye height, yaw, pitch, vertical FOV and dolly length in metres.
 const VIEWS := [
+    [Atlas.START,1.65,2.57,-.022,37.,.95,Vector3(123.60,0.,-139.01)],
     [0,1.62,2.36,.045,48.,2.3],
-    [3,3.3,-.46,.305,55.,3.5],
+    [3,5.45,-.52,.305,57.,2.4,Vector3(95.6,0.,-163.6)],
     [2,2.15,-1.78,.068,49.,2.1],
-    [7,2.18,1.16,.16,52.,1.5],
+    [13,1.98,-.57,.446,70.,.73,Vector3(397.75,0.,-304.09)],
+    [10,1.49,2.515,-.018,36.,.82,Vector3(56.57,0.,-182.17)],
 ]
 const DURATION := 16.
 const FADE := .55
@@ -41,7 +43,7 @@ func pose() -> void:
     var v: Array=VIEWS[index]
     rotation=Vector3(v[3],v[2],0.)
     fov=v[4]
-    var origin: Vector3=Atlas.STOPS[v[0]][2]
+    var origin: Vector3=v[6] if v.size()>6 else Atlas.STOPS[v[0]][2]
     var along := -basis.z.slide(Vector3.UP).normalized()
     position=origin+Vector3.UP*v[1]+along*v[5]*(elapsed/DURATION)
 

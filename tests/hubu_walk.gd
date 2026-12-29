@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Render the campus, supplied map, nine destinations and pause menu.
+# Render the campus, supplied map, all destinations and pause menu.
 # godot -s tests/hubu_walk.gd -- campus-qa
 const Atlas=preload("res://scripts/world/campus_atlas.gd")
 var path := ""
@@ -57,6 +57,7 @@ func run() -> void:
         app.arrive(i)
         app.hud.toast_time=0.
         for j in 12: await physics_frame
+        print("Stop ",i," ",player.position," arm=",player.arm)
         if not player.is_on_floor():
             errors+=1
             push_error("Invalid landing "+str(i))

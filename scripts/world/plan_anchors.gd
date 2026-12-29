@@ -1,6 +1,6 @@
 extends RefCounted
 
-# v013 world X, Z and corresponding pixels on the supplied 1920 × 1418 diagram.
+# v019 world X, Z and corresponding pixels on the supplied 1920 × 1418 diagram.
 const POINTS = [
     Vector4(-96.61, -209.95, 795, 389),
     Vector4(-35.67, 126.94, 561, 720),
@@ -64,5 +64,12 @@ const POINTS = [
     Vector4(241.9, 302.2, 678, 1128),
     Vector4(459.9, -284.7, 1437, 771),
     Vector4(305, -340, 1324, 570),
-    Vector4(245, -66, 1016, 800)
+    # J16 centre, finish line, two bends and north straight on the supplied diagram.
+    Vector4(294.38747, -91.43025, 1020, 805),
+    Vector4(272.8656, -36.8462, 966, 841),
+    Vector4(218.84, -57.06, 938, 784),
+    Vector4(369.94, -125.80, 1102, 826),
+    Vector4(239.10, -111.06, 990, 747),
+    Vector4(277.50, -128.54, 1032, 758),
+    Vector4(315.91, -146.01, 1074, 769)
 ]

@@ -9,13 +9,27 @@ const HINTS := [
     "沿正门台阶登上平台，按 E 开侧门。",
     "绕过弧形幕墙，寻找可以穿过的门洞。",
     "沿修远路东侧走向图书馆正门。",
-    "从田径场西侧踏上跑道，绕场慢跑。",
+    "找小林按 E 交谈，挑战绕场计时。",
     "沿楼栋外的小路探索西区教学楼群。",
-    "从桃李园出发，漫步二期公寓片区。"
+    "从桃李园出发，漫步二期公寓片区。",
+    "从校训石绕入林间，沿步道穿过双园。",
+    "在银杏与红枫间寻找湖大的爱心标志。",
+    "从石狮旁穿过门楼，走进北门广场。",
+    "沿红色路面走到创新中心正门。",
+    "从内院看风华园的店招和食堂。",
+    "从公寓楼前出发走向体育场。",
+    "沿宿舍间的林荫道漫步。",
+    "跟着路牌，沿树荫向教学区走。",
+    "穿过绿色围网，走向排球场。"
 ]
 const SIDEBAR := 294.
-const ROW_HEIGHT := 48.
-const TOP := 108.
+const PAGE_SIZE := 9
+const ROW_HEIGHT := 46.
+const TOP := 130.
+var tab := 0
+var semester
+var side_index := 0
+var guided_id := ""
 
 signal close_requested
 signal jump_to(index: int)
@@ -44,12 +58,15 @@ func _ready() -> void:
 
 
 func open(p: Vector2, yaw: float, waypoint: Vector2) -> void:
+    side_index = 0
+    guided_id = ""
     here = p
     heading = Atlas.pixel(p+Vector2(-sin(yaw),-cos(yaw))*1.8)-Atlas.pixel(p)
     selected = -1
     target = waypoint
     for i in Atlas.STOPS.size():
         if waypoint==Atlas.stop_point(i): selected=i
+    tab = 1 if (selected if selected>=0 else Atlas.nearest(here))>=PAGE_SIZE else 0
     pointer = get_local_mouse_position()
     note = ""
     held = false
@@ -98,7 +115,9 @@ func center_me() -> void:
     clamp_focus()
 
 
-func choose(index: int) -> void:
+func choose(index: int, guide_to := "") -> void:
+    guided_id = guide_to
+    tab=1 if index>=PAGE_SIZE else 0
     selected=index
     target=Atlas.stop_point(index)
     note=""
@@ -110,6 +129,7 @@ func choose(index: int) -> void:
 
 
 func clear_target() -> void:
+    guided_id = ""
     selected=-1
     target=Vector2.INF
     note=""
@@ -118,7 +138,19 @@ func clear_target() -> void:
 
 
 func row(i: int) -> Rect2:
-    return Rect2(sheet().end.x+15.,TOP+ROW_HEIGHT*i,SIDEBAR-30.,ROW_HEIGHT-3.)
+    if i<tab*PAGE_SIZE or i>=(tab+1)*PAGE_SIZE: return Rect2()
+    return Rect2(sheet().end.x+15.,TOP+ROW_HEIGHT*(i%PAGE_SIZE),SIDEBAR-30.,ROW_HEIGHT-2.)
+
+
+func section(index: int) -> Rect2:
+    return Rect2(sheet().end.x+19.+130.*index,89.,126.,32.)
+
+
+func change_tab(index: int) -> void:
+    if index==tab: return
+    tab=index
+    if selected>=0: choose(tab*PAGE_SIZE)
+    queue_redraw()
 
 
 func tool(index: int) -> Rect2:
@@ -178,6 +210,8 @@ func _gui_input(event: InputEvent) -> void:
             clear_target()
         elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and sheet().has_point(pointer):
             scale_at(pointer,1.24 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1./1.24)
+        elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            change_tab(0 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
         elif event.button_index==MOUSE_BUTTON_LEFT:
             if event.pressed:
                 if sheet().has_point(pointer):
@@ -186,6 +220,8 @@ func _gui_input(event: InputEvent) -> void:
                     dragged=false
                 elif close_button().has_point(pointer):
                     close_requested.emit()
+                elif section(0).has_point(pointer) or section(1).has_point(pointer):
+                    change_tab(0 if section(0).has_point(pointer) else 1)
                 elif travel_button().has_point(pointer):
                     if selected>=0: jump_to.emit(selected)
                     elif target.is_finite(): clear_target()
@@ -202,9 +238,23 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func key(code: int) -> void:
-    if code==KEY_UP or (tour and code==KEY_W): choose(posmod(selected-1 if selected>=0 else -1,places.size()))
-    if code==KEY_DOWN or (tour and code==KEY_S): choose(posmod(selected+1,places.size()))
-    if code>=KEY_1 and code<KEY_1+places.size(): choose(code-KEY_1)
+    if code==KEY_J and not tour and semester and semester.cast.ready_for_play:
+        var id: String = semester.main_goal()[0]
+        choose(semester.stop_for(id),id)
+    if code==KEY_K and not tour and semester:
+        var active: Array = semester.errands.active()
+        if not active.is_empty():
+            var id: String = active[side_index%active.size()]
+            side_index += 1
+            var destination: String = semester.errands.target(id)
+            choose(semester.stop_for(destination),destination)
+    if code in [KEY_TAB,KEY_LEFT,KEY_RIGHT]: change_tab(1-tab)
+    if code==KEY_UP or (tour and code==KEY_W):
+        choose(posmod(selected-1,places.size()) if selected>=0 else (tab+1)*PAGE_SIZE-1)
+    if code==KEY_DOWN or (tour and code==KEY_S):
+        choose(posmod(selected+1,places.size()) if selected>=0 else tab*PAGE_SIZE)
+    if code>=KEY_1 and code<=KEY_9: choose(code-KEY_1)
+    if code==KEY_0: choose(Atlas.START)
     if code in [KEY_ENTER,KEY_KP_ENTER] and selected>=0: jump_to.emit(selected)
     if code==KEY_HOME: fit()
     if code==KEY_C: center_me()
@@ -266,21 +316,37 @@ func _draw() -> void:
 
 func draw_sidebar() -> void:
     var left := sheet().end.x
+    var goal := -1
+    if not tour and semester and semester.cast.ready_for_play:
+        goal = semester.stop_for(semester.main_goal()[0])
     draw_rect(Rect2(left,0,SIDEBAR,size.y),INK)
-    label(Vector2(left+24,42),"H U B U    /    武 昌 校 区",12,MINT,true)
-    label(Vector2(left+23,82),"校园导览",27,Color.WHITE,true)
+    label(Vector2(left+24,32),"H U B U    /    武 昌 校 区",12,MINT,true)
+    label(Vector2(left+23,69),"校园导览",27,Color.WHITE,true)
     panel(close_button(),Color("3d6b61") if close_button().has_point(pointer) else Color("254540"),9)
     label(close_button().get_center()+Vector2(0,7),"×",24,Color.WHITE,false,true)
-    draw_line(Vector2(left+23,101),Vector2(size.x-24,101),Color("32504a"),1.0)
-    for i in places.size():
+    for i in 2:
+        var tab_rect:=section(i)
+        var fill:=Color("285d50") if tab_rect.has_point(pointer) else Color("203f38")
+        panel(tab_rect,MINT if tab==i else fill,7)
+        label(tab_rect.get_center()+Vector2(0,5),["校园常用","林园与街区"][i],14,INK if tab==i else Color.WHITE,true,true)
+    var postings := {}
+    if not tour and semester:
+        for id in semester.errands.tasks:
+            var status: int = semester.errands.tasks[id].status
+            if status==semester.Errands.Status.OPEN: postings[semester.stop_for(id)] = "委托"
+        for id in semester.errands.active():
+            postings[semester.stop_for(semester.errands.target(id))] = "交付"
+    for i in range(tab*PAGE_SIZE,mini(places.size(),(tab+1)*PAGE_SIZE)):
         var box := row(i)
         var active := selected==i
         var stop = Atlas.STOPS[i]
         if active or box.has_point(pointer) or pointer.distance_to(screen(places[i]))<11:
             panel(box,Color("265e50") if active else Color("1b433c"),9)
         var at := box.position
-        label(at+Vector2(8,27),"0"+str(i+1),14,GOLD if active else MINT,true)
+        label(at+Vector2(8,27),"%02d"%(i+1),14,GOLD if active else MINT,true)
         label(at+Vector2(42,20),stop[0],16,Color.WHITE,true)
+        if goal==i: label(at+Vector2(170,20),"主线",13,GOLD,true)
+        elif postings.has(i): label(at+Vector2(170,20),postings[i],13,MINT,true)
         label(at+Vector2(42,38),stop[1],12,Color("adc5ba"))
         label(at+Vector2(229,27),"%d m"%roundi(here.distance_to(Atlas.stop_point(i))),12,Color("d2dfd7"),false,true)
     var action := "查看默认起点   C" if tour else "定位到我   C"
@@ -291,10 +357,11 @@ func draw_sidebar() -> void:
     label(Vector2(left+24,box.position.y-42),"滚轮缩放   ·   拖动平移   ·   单击标记",13,Color("cbdbd7"))
     var desc := "点击地点可标记，按回车前往"
     if target.is_finite(): desc="距标记约 %d 米    ·    右键清除"%roundi(here.distance_to(target))
+    if goal>=0 and (not target.is_finite() or selected>=0): desc = "J  主线地点     K  切换委托目标"
     if tour: desc="选地点后按 Enter 开始漫游" if selected<0 else HINTS[selected]
     if note!="": desc=note
     label(Vector2(left+24,box.position.y-17),desc,13,MINT)
     panel(box,Color.WHITE if box.has_point(pointer) else MINT,10)
     label(box.get_center()+Vector2(0,6),action,16,INK,true,true)
-    label(Vector2(left+24,size.y-41),"蓝点为默认起点，数字键 1–9 选点" if tour else "蓝点为当前位置，示意图定位有偏差",12,Color("b5ccc1"))
-    label(Vector2(left+24,size.y-19),"Esc   返回主菜单" if tour else "M  /  Esc   收起地图",12,Color("b5ccc1"))
+    label(Vector2(left+24,size.y-41),"蓝点为默认起点    ·    Tab 换页" if tour else "蓝点为当前位置    ·    Tab 换页",12,Color("b5ccc1"))
+    label(Vector2(left+24,size.y-19),"↑ ↓ 选点   ·   Esc 返回主菜单" if tour else "↑ ↓ 选点    ·    M / Esc 收起地图",12,Color("b5ccc1"))

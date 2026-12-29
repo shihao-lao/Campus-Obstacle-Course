@@ -103,7 +103,7 @@ func run() -> void:
     for code in [KEY_E,KEY_G,KEY_SPACE,KEY_Z,KEY_M,KEY_R]: tap(code)
     await frames(14)
     key(KEY_W,false)
-    check(start.distance_to(player.position)<.01 and not player.strolling and game.page==game.Page.WALK,"dialogue input isolation")
+    check(start.distance_to(player.position)<.01 and game.page==game.Page.WALK,"dialogue input isolation")
     tap(KEY_3)
     check_exit()
     await talk()
@@ -133,7 +133,8 @@ func run() -> void:
     await frames(12 if shots!="" else 185)
     check_exit()
     key(KEY_S,true)
-    await frames(48)
+    # Cover the same three metres at the current walking speed.
+    await frames(ceili(3.0 * Engine.physics_ticks_per_second / player.walk_speed) + 5)
     key(KEY_S,false)
     check(player.actions.prompt=="" and player.position.distance_to(start)>2.,"walk away, hide prompt")
     await arrive(6)
@@ -144,13 +145,14 @@ func run() -> void:
     var direction: Vector2 = sports.points[0]-game.hud.point()
     check(direction.rotated(player.yaw).normalized().dot(Vector2.UP)>.99,"camera faces first ring")
     for target in sports.points:
-        # Match the field paint in campus_surface.gdshader.
-        var local: Vector2 = (target-Vector2(265,-79)).rotated(deg_to_rad(24.))
-        var radius := Vector2(maxf(absf(local.x)-42.2,0.),local.y).length()
-        check(radius>36.5 and radius<46.26,"checkpoint on painted lane")
+        # Measured on the two J16 goal mouths and the painted inner/outer kerbs.
+        var local: Vector2 = (target-Vector2(294.38747,-91.43025)).rotated(0.427)
+        var radius := Vector2(maxf(absf(local.x)-42.195,0.),local.y).length()
+        check(radius>40.15 and radius<41.39,"checkpoint in lane four")
+    check(sports.points.back().distance_to(game.Atlas.stop_point(6))<.02,"closed lap")
     await photo("lap")
     var later: Vector2 = sports.points[2]
-    player.position = Vector3(later.x,-.05,later.y)
+    player.position = Vector3(later.x,.02,later.y)
     await frames(2)
     check(sports.next==0,"cannot skip checkpoints")
     tap(KEY_ESCAPE)
@@ -161,10 +163,10 @@ func run() -> void:
     var count: int = sports.points.size()
     check(count>5 and sports.next==0 and sports.get_child_count()==3,"fresh course")
     for code in [KEY_M,KEY_R,KEY_SPACE,KEY_E,KEY_Z,KEY_G]: tap(code)
-    check(sports.racing() and not player.jump_queued and not player.strolling,"race input isolation")
+    check(sports.racing() and not player.jump_queued,"race input isolation")
     if shots!="":
         for target in sports.points:
-            player.position = Vector3(target.x,-.05,target.y)
+            player.position = Vector3(target.x,.02,target.y)
             await frames(2)
     else:
         # Steer the actual player through the course using normal sprint and collision.
@@ -184,7 +186,7 @@ func run() -> void:
     await arrive(6)
     await talk()
     tap(KEY_2)
-    player.position = Vector3(265.,.03,-10.)
+    player.position = Vector3(250.,.03,12.)
     await frames(3)
     check_exit()
     await arrive(6)

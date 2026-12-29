@@ -56,9 +56,10 @@ func draw(ui) -> void:
         var c:=r.get_center()
         var k: String=KEYS[i]
         var n: int=draft[k]
-        var active: bool=ui.chosen==i
-        if active: ui.panel(r,Color("346358"),7)
-        ui.label(Vector2(r.position.x+16,c.y+6),NAMES[i],16,ui.PAPER,active)
+        var weight: float=ui.focus_motion.weights[i]
+        if weight>0.:
+            ui.panel(r,ui.focus_motion.tint(i,Color("34635800"),Color("346358")),7)
+        ui.label(Vector2(r.position.x+16,c.y+6),NAMES[i],16,ui.PAPER.lerp(ui.MINT,weight))
         if i<5 or i==10:
             var val: String=OPTIONS[i][n] if i<5 else ["关闭","开启"][n]
             var mid:=Vector2(r.end.x-115,c.y)

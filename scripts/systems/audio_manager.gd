@@ -1,7 +1,13 @@
 extends Node
 
+const CourtSounds = preload("res://scripts/basketball/court_sounds.gd")
+# Fixed-step video capture can place these same samples on the game clock.
+signal court_sample(clip: AudioStreamWAV, volume: float, pitch: float)
+var court_voices := {}
+var ride := preload("res://scripts/systems/ride_sound.gd").new()
 var music := AudioStreamPlayer.new()
 var wind := AudioStreamPlayer.new()
+var bounce := AudioStreamPlayer.new()
 var effects := AudioStreamPlayer.new()
 var fade := 0.
 var target := 0.
@@ -11,7 +17,14 @@ var silent := false
 
 func _ready() -> void:
     silent=DisplayServer.get_name()=="headless" or OS.get_cmdline_user_args().has("campus-qa")
-    for voice in [music,wind,effects]: add_child(voice)
+    add_child(ride)
+    for voice in [music,wind,effects,bounce]: add_child(voice)
+    bounce.stream=ball_sound()
+    for kind in CourtSounds.LENGTHS:
+        var voice := AudioStreamPlayer.new()
+        voice.stream = CourtSounds.make(kind)
+        court_voices[kind] = voice
+        add_child(voice)
     music.stream=preload("res://assets/audio/after_class.ogg")
     wind.stream=preload("res://assets/audio/canopy.ogg")
     music.stream.loop=true
@@ -63,6 +76,38 @@ func play(which: String) -> void:
 
 func stop_all() -> void:
     silent=true
+    ride.stop()
     set_process(false)
-    for voice in [music,wind,effects]:
+    for voice in [music,wind,effects,bounce]+court_voices.values():
         voice.stop()
+
+
+# Short rubber attack followed by the lower resonance of the ball.
+func ball_sound() -> AudioStreamWAV:
+    var clip := AudioStreamWAV.new()
+    clip.mix_rate = 24000
+    clip.format = AudioStreamWAV.FORMAT_16_BITS
+    var samples := PackedByteArray()
+    samples.resize(9600)
+    for i in 4800:
+        var t := float(i)/clip.mix_rate
+        var thump := sin(TAU*(98.*t+.78*(1.-exp(-85.*t))))*exp(-26.*t)
+        var tap := sin(TAU*356.*t)*.45*exp(-52.*t)+sin(TAU*917.*t)*.26*exp(-138.*t)
+        samples.encode_s16(2*i,roundi(8200.*(thump+tap)))
+    clip.data = samples
+    return clip
+
+func dribble(distance: float, strength: float) -> void:
+    if distance>18.: return
+    emit_sample(bounce,strength/(1.+distance*.5),1.)
+
+func court_hit(kind: StringName, strength: float, pitch := 1.) -> void:
+    emit_sample(court_voices[kind],strength,pitch)
+
+func emit_sample(voice: AudioStreamPlayer, strength: float, pitch: float) -> void:
+    if strength<=.0: return
+    court_sample.emit(voice.stream,strength,pitch)
+    if silent: return
+    voice.volume_linear = effects.volume_linear*strength
+    voice.pitch_scale = pitch
+    voice.play()

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/hubu/gate.glb" id="1_gate"]
+
+[ext_resource type="Script" path="res://scripts/world/north_gate.gd" id="2_hinges"]
+
+[node name="MainGate" type="Node3D"]
+script = ExtResource("2_hinges")
+
+[node name="Gate" parent="." instance=ExtResource("1_gate")]

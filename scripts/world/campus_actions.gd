@@ -3,6 +3,8 @@ extends Node3D
 # Coordinates below are in the original table and sliding-door meshes.
 # No additional layout, no nearest-object search through all campus meshes.
 const Door = preload("res://scripts/world/library_door.gd")
+const ArmReach = preload("res://scripts/player/arm_reach.gd")
+const Court = preload("res://scripts/world/pickup_court.gd")
 const Sports = preload("res://scripts/world/sports_npcs.gd")
 const COFFEE = preload("res://scenes/props/coffee.tscn")
 const TABLES := [Vector3(50.,.9,.165),Vector3(41.6,.9,-.55),Vector3(61.52,.9,.168)]
@@ -10,7 +12,11 @@ enum Step { FREE, APPROACH, PERFORM }
 var step := Step.FREE
 var cups: Array[Node3D]=[]
 var doors: Array[Node3D]=[]
+var court := Court.new()
 var sports := Sports.new()
+var rides := preload("res://scripts/world/campus_rides.gd").new()
+var people := preload("res://scripts/world/campus_people.gd").new()
+var semester := preload("res://scripts/semester/semester.gd").new()
 var focus: Node3D
 var anchor := Vector3.ZERO
 var outward := Vector3.ZERO
@@ -25,10 +31,9 @@ var committed := false
 var delay := 0.
 var ray := PhysicsRayQueryParameters3D.new()
 var candidate := -INF
-var wrist: int
-var elbow: int
-var upper: int
-var shoulder: int
+var left_arm: ArmReach
+var wrist: int:
+    get: return left_arm.wrist
 @onready var player = $"../Explorer"
 @onready var hud = $"../Guide/HUD"
 @onready var rig: Skeleton3D = player.model.skeleton
@@ -36,10 +41,11 @@ var shoulder: int
 func _ready() -> void:
     player.actions=self
     add_child(sports)
-    wrist=rig.find_bone(&"LeftHand")
-    elbow=rig.find_bone(&"LeftLowerArm")
-    upper=rig.find_bone(&"LeftUpperArm")
-    shoulder=rig.find_bone(&"LeftShoulder")
+    add_child(court)
+    add_child(people)
+    add_child(rides)
+    add_child(semester)
+    left_arm=ArmReach.new(rig,"Left")
     ray.collision_mask=5
     var library := $"../Library/Library"
     for i in 3:
@@ -59,6 +65,10 @@ func _ready() -> void:
 
 func reset_session() -> void:
     cancel()
+    rides.reactions.reset()
+    semester.reset_session()
+    rides.reset_layout()
+    player.stamina.restore(player.stamina.Rules.MAX_STAMINA)
     committed=false
     picked=0
     for i in cups.size():
@@ -148,7 +158,11 @@ func begin() -> void:
 
 
 func cancel() -> void:
+    rides.leave(true)
+    semester.close()
+    people.close()
     sports.close()
+    court.leave()
     player.face_override=INF
     if player.model.motion.emote in [&"collect",&"reach"]: player.model.motion.emote=&""
     if step!=Step.FREE and committed and focus!=null and not focus is Door: focus.hide()
@@ -161,26 +175,95 @@ func cancel() -> void:
     set_prompt("")
 
 
+func free_walk() -> bool:
+    return step==Step.FREE and not rides.current and not court.playing and not people.speaker and not sports.active() and not semester.is_open()
+
+# Compare only eligible E targets. The independent F prompt still uses the
+# vehicle's existing facing, clearance and two-frame eligibility checks.
+func check_interaction() -> bool:
+    choose()
+    var pos: Vector3 = player.global_position
+    var best := pos.slide(Vector3.UP).distance_to(anchor.slide(Vector3.UP)) if focus else INF
+    var host := sports.nearby_student()
+    if host>=0:
+        var distance := pos.distance_to(sports.students[host].global_position)
+        if distance<best:
+            best = distance
+            focus = null
+        else: host = -1
+    var person := people.nearby()
+    if person:
+        var distance := pos.distance_to(person.actor.global_position)
+        if distance<best:
+            best = distance
+            host = -1
+            focus = null
+        else: person = null
+    var prop := semester.nearby_prop(best)
+    var interact := requested
+    requested = false
+    if prop!="":
+        focus = null
+        set_prompt(semester.prompt(prop))
+        if interact: semester.interact(prop)
+    elif person:
+        var id: String = person.data.get("semester","")
+        set_prompt(semester.prompt(id) if id!="" else "和%s交谈"%person.data.name)
+        if interact:
+            set_prompt("")
+            if id!="": semester.interact(id)
+            else: people.begin(person)
+    elif host>=0:
+        set_prompt(sports.prompt(host))
+        if interact:
+            set_prompt("")
+            sports.begin(host)
+    else:
+        if interact: begin()
+        return false
+    return interact
+
 func tick(dt: float) -> bool:
     for door in doors: door.tick(dt,player.global_position)
     delay=maxf(0.,delay-dt)
+    if not court.league.help or not court.league.active: court.animate_nets(dt)
+    if court.league.active:
+        court.league.tick(dt)
+        return true
+    people.update(dt)
+    if not rides.initialized: rides.register_fleet()
+    semester.tick(dt)
     sports.animate_students(dt)
+    rides.reactions.update(rides,dt)
+    court.tick(dt)
+    var toggle := rides.requested
+    rides.requested = false
+    if rides.current:
+        requested = false
+        if toggle: rides.request_exit()
+        player.stamina.ride(dt)
+        rides.drive(dt)
+        return true
+    if step!=Step.FREE or not player.moving or delay>0. or player.crouching or not player.is_on_floor() or court.playing or people.speaker or sports.active():
+        rides.candidate = null
+    if court.playing: return false
+    if semester.is_open() or people.speaker:
+        requested = false
+        rides.candidate = null
+        player.travel(Vector2.ZERO,false,false,dt)
+        return true
     if sports.active():
         requested=false
         return sports.tick(dt)
     if step==Step.FREE:
         if player.moving and delay<=0.:
-            var nearby := sports.nearby_student()
-            if nearby>=0:
-                focus=null
-                set_prompt(sports.prompt(nearby))
-                if not requested: return false
-                requested=false
-                set_prompt("")
-                sports.begin(nearby)
-                return sports.tick(dt)
-            choose()
-            if requested: begin()
+            if not player.crouching and player.is_on_floor():
+                var shown := rides.candidate
+                rides.candidate = rides.nearest()
+                if toggle and rides.candidate and rides.candidate==shown:
+                    rides.mount(shown)
+                    return true
+            if check_interaction(): return true
         requested=false
         if step==Step.FREE: return false
     elapsed+=dt
@@ -205,38 +288,9 @@ func tick(dt: float) -> bool:
     else: collect()
     return true
 
-# Refine the authored left-arm reach at the contact frame. The shoulder and
-# wrist stay on the rig, while the controller owns all character displacement.
-func reach_to(point: Vector3, influence: float) -> void:
-    if influence<.001: return
-    var a:=rig.get_bone_global_pose(upper)
-    var b:=rig.get_bone_global_pose(elbow)
-    var c:=rig.get_bone_global_pose(wrist)
-    var goal:=rig.to_local(point)-c.basis*Vector3(.016,-.087,-.017)
-    var segment:=goal-a.origin
-    var first:=a.origin.distance_to(b.origin)
-    var second:=b.origin.distance_to(c.origin)
-    var axis:=segment.normalized()
-    var d:=clampf(segment.length(),.075,first+second-.001)
-    var along:=(first*first-second*second+d*d)/(2.*d)
-    var spread:=sqrt(maxf(0.,first*first-along*along))
-    var pole:=Vector3(-.85,-.72,.08).slide(axis).normalized()
-    var bend:=axis*along+pole*spread
-    var u:=Basis(Quaternion((b.origin-a.origin).normalized(),bend.normalized()))*a.basis
-    var l:=Basis(Quaternion((c.origin-b.origin).normalized(),(axis*d-bend).normalized()))*b.basis
-    rotate_joint(upper,rig.get_bone_global_pose(shoulder).basis.inverse()*u,influence)
-    rotate_joint(elbow,u.inverse()*l,influence)
-    rotate_joint(wrist,l.inverse()*c.basis,influence)
-
-
-func rotate_joint(index: int, target: Basis, weight: float) -> void:
-    var start:=rig.get_bone_pose_rotation(index)
-    rig.set_bone_pose_rotation(index,start.slerp(target.get_rotation_quaternion(),weight).normalized())
-
-
 func open_door() -> void:
     var blend:=smoothstep(.07,.39,elapsed)*(1.-smoothstep(.47,.72,elapsed))
-    reach_to(anchor,blend)
+    left_arm.reach_to(anchor,blend)
     if elapsed>=.42 and not committed:
         committed=true
         if not focus.toggle(player.global_position): player.action_hint.emit("门口有人，已停止关门")
@@ -245,7 +299,7 @@ func open_door() -> void:
 
 func collect() -> void:
     var blend:=smoothstep(.045,.254,elapsed)*(1.-smoothstep(.30,.47,elapsed))
-    reach_to(anchor,blend)
+    left_arm.reach_to(anchor,blend)
     if elapsed>=.267 and not committed:
         committed=true
         picked+=1

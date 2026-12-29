@@ -8,7 +8,8 @@ var chosen := 0
 var hover := -1
 var pressed := -1
 var reveal := 0.
-var offset := [0.,0.,0.,0.,0.,0.]
+var focus_motion:=MenuFocus.new()
+var last_view:=-1
 var brush := SystemFont.new()
 var version := str(ProjectSettings.get_setting("application/config/version"))
 
@@ -38,12 +39,13 @@ func section(at: Vector2, text: String) -> void:
     label(at+Vector2(12,0),text,17,MINT,true)
 
 func button(r: Rect2, title: String, id: int) -> void:
-    var active:=id==chosen
+    var weight:=focus_motion.weights[id]
     if pressed==id: r=r.grow(-2)
-    panel(r,MINT if active else Color("284b45"),8,SUBTLE)
-    label(r.get_center()+Vector2(0,6),title,16,INK if active else PAPER,true,true)
+    panel(r,focus_motion.tint(id,Color("284b45"),MINT),8,SUBTLE)
+    label(r.get_center()+Vector2(0,6),title,16,PAPER.lerp(INK,weight),true,true)
 
 func home_box(i: int) -> Rect2:
+    if i==10: return Rect2(915,32,201,44)
     if i<6: return Rect2(86,313+i*49,274,48)
     if i<8: return Rect2(1131+(i-6)*52,32,44,44)
     return Rect2(983+(i-8)*208,615,44,52)
@@ -80,19 +82,34 @@ func draw_title(camera, enabled: bool) -> void:
     label(Vector2(151,230),"武 昌 校 区 漫 游",24,Color(PAPER,alpha),true)
     label(Vector2(99,271),"在熟悉的校园里，重新遇见青春。",16,Color(STROKE,alpha))
     draw_set_transform(Vector2.ZERO)
+    # One moving highlight. Keep the text metrics and hit boxes stable.
+    var highlight:=home_box(0)
+    highlight.position.y+=focus_motion.row*(home_box(1).position.y-highlight.position.y)
+    var opacity:=smoothstep(.12+chosen*.038,.40+chosen*.038,reveal)
+    gradient(highlight.grow(-2),Color(.62,.96,.79,.19*opacity),Color(.62,.96,.79,0.))
+    draw_rect(Rect2(highlight.position+Vector2(1,5),Vector2(3,38)),Color(MINT,opacity))
+    var dot:=highlight.position+Vector2(13,24)
+    draw_colored_polygon(PackedVector2Array([dot+Vector2(-3,-5),dot+Vector2(4,0),dot+Vector2(-3,5)]),Color(MINT,opacity))
     for i in ITEMS.size():
         var a:=smoothstep(.12+i*.038,.40+i*.038,reveal)
         var r:=home_box(i)
-        var t: float=offset[i]
-        var p:=r.position+Vector2(14.+19.*t-9.*(1.-a),31.)
-        if pressed==i: p+=Vector2(2,2)
-        if t>0.:
-            gradient(r.grow(-2),Color(.62,.96,.79,.19*t*a),Color(.62,.96,.79,0.))
-            draw_rect(Rect2(r.position+Vector2(1,5),Vector2(3,38)),Color(MINT,t*a))
-            var dot:=r.position+Vector2(18,24)
-            draw_colored_polygon(PackedVector2Array([dot+Vector2(-3,-5),dot+Vector2(4,0),dot+Vector2(-3,5)]),Color(MINT,t*a))
-        label(p,ITEMS[i],22 if i==chosen else 19,Color(MINT if i==chosen else PAPER,a),i==chosen)
+        var t:=focus_motion.weights[i]
+        var p:=r.position+Vector2(19.+13.*t-9.*(1.-a),31.)
+        var ink:=PAPER.lerp(MINT,t)
+        label(p,ITEMS[i],20,Color(ink,a),true)
     toolbar(enabled)
+    var quick := home_box(10)
+    if pressed==10: quick = quick.grow(-2.)
+    panel(quick,Color("e0ff71") if hover==10 else Color("081e22ef"),10,Color("e0ff71"))
+    var accent := INK if hover==10 else Color("e0ff71")
+    var point := quick.position+Vector2(24,22)
+    draw_circle(point,11.,accent,false,1.6,true)
+    draw_line(point-Vector2(10,0),point+Vector2(10,0),accent,1.5,true)
+    for direction in [-1.,1.]:
+        draw_polyline(PackedVector2Array([point+Vector2(direction*2,-10),point+Vector2(direction*5,0),point+Vector2(direction*2,10)]),accent,1.4,true)
+    label(quick.position+Vector2(46,29),"3V3   篮球赛",18,accent,true)
+    panel(Rect2(quick.position+Vector2(159,9),Vector2(28,26)),accent,5)
+    label(quick.position+Vector2(173,28),"V",15,PAPER if hover==10 else INK,true,true)
     label(Vector2(99,664),"v"+version,13,STROKE,true)
     draw_line(Vector2(159,651),Vector2(159,666),SUBTLE)
     label(Vector2(178,664),"↑ ↓  选择      Enter  确认",13,STROKE)
@@ -100,4 +117,4 @@ func draw_title(camera, enabled: bool) -> void:
     label(Vector2(1074,638),camera.caption(),18,PAPER,true)
     label(Vector2(1046,664),"%02d  /  %02d"%[camera.index+1,camera.VIEWS.size()],12,STROKE,true)
     for i in camera.VIEWS.size():
-        draw_rect(Rect2(1112+i*18,658,14,3),MINT if i==camera.index else SUBTLE)
+        draw_rect(Rect2(1112+i*12,658,9,3),MINT if i==camera.index else SUBTLE)

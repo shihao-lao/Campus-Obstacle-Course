@@ -31,6 +31,9 @@ func run() -> void:
         var delay := 60 if i<6 else 4
         for j in delay: await RenderingServer.frame_post_draw
         var valid: bool = app.page==app.Page.PAUSE and app.hud.quality==expected
+        var splits:=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if expected==0 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+        valid = valid and app.sun.directional_shadow_mode==splits
+        valid = valid and is_equal_approx(app.sun.directional_shadow_max_distance,[40.,69.,155.][expected])
         if forward:
             valid = valid and app.env.sdfgi_enabled==(expected==2) and app.env.ssr_enabled==(expected==2)
             valid = valid and app.env.ssao_enabled==(expected!=0) and app.env.ssil_enabled==(expected!=0)

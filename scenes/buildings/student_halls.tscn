@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/hubu/halls.glb" id="1_halls"]
+[ext_resource type="PackedScene" path="res://assets/models/hubu/residence_east.glb" id="2_residence_east"]
+
+[node name="StudentHalls" type="Node3D"]
+
+[node name="Halls" parent="." instance=ExtResource("1_halls")]
+
+[node name="ResidenceEast" parent="." instance=ExtResource("2_residence_east")]

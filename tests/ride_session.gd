@@ -1,0 +1,100 @@
+extends "ride_layout.gd"
+
+func face_bike(bike) -> void:
+    var d: Vector3=player.position-bike.at
+    player.target_yaw=atan2(d.x,d.z)
+    await frames(32)
+
+func run():
+    await boot()
+    var b=rides.fleet.filter(func(x):return x.extra and not x.electric)[0]
+    var start: Vector3=b.at
+    var right:=Basis(Vector3.UP,b.heading).x
+    await approach(start-right,b.heading-PI/2.)
+    check(rides.candidate==b,"start offer")
+    tap(KEY_F)
+    await frames(6)
+    check(rides.current==b and player.position.distance_to(start)>.5,"no teleport")
+    tap(KEY_F)
+    await frames(100)
+    check(rides.phase==rides.Phase.RIDE and b.used,"one bike")
+    for code in [KEY_E,KEY_B,KEY_V]: tap(code)
+    check(not sports.active() and not player.actions.court.playing and not player.actions.court.league.active,"exclusive")
+    tap(KEY_ESCAPE)
+    var pos: Vector3=b.at
+    await frames(5)
+    check(player.frozen and b.at==pos,"pause")
+    tap(KEY_ESCAPE)
+    key(KEY_W,true)
+    await frames(120)
+    key(KEY_W,false)
+    var v: float=rides.speed
+    tap(KEY_F)
+    await frames(4)
+    check(rides.phase==rides.Phase.BRAKE and rides.speed>0. and rides.speed<v,"braking")
+    await frames(136)
+    print("PARK ",start," -> ",b.at)
+    check(not rides.current and start.distance_to(b.at)>10.,"ride from rack")
+    var parked: Vector3=b.at
+    var on_foot: Vector3=player.position
+    key(KEY_S,true)
+    await frames(85)
+    key(KEY_S,false)
+    tap(KEY_M)
+    tap(KEY_M)
+    for code in [KEY_8,KEY_9,KEY_3]:
+        tap(KEY_M)
+        tap(code)
+        tap(KEY_ENTER)
+        await frames(35)
+    await frames(160)
+    check(b.at==parked and b.used and b.box.global_position.distance_to(parked)<1.,"persistent")
+    var offset:=on_foot-parked
+    await approach(on_foot,atan2(offset.x,offset.z))
+    for i in 20:
+        await face_bike(b)
+        tap(KEY_F)
+        await frames(99)
+        check(rides.current==b and rides.phase==rides.Phase.RIDE and b.box.disabled,"board "+str(i))
+        if rides.current!=b: break
+        tap(KEY_F)
+        await frames(74)
+        check(not rides.current and not b.box.disabled and parked.distance_to(b.at)<.01,"park "+str(i))
+        check(rides.bins[rides.cell(b.at)].count(b)==1 and rides.fleet.size()==485,"identity")
+    await face_bike(b)
+    tap(KEY_F)
+    await frames(30)
+    game.on_focus(false)
+    var stopped: float=rides.age
+    await frames(10)
+    check(rides.age==stopped,"focus")
+    game.on_focus(true)
+    tap(KEY_M)
+    tap(KEY_3)
+    tap(KEY_ENTER)
+    await frames(25)
+    check(not rides.current and b.at==parked and not b.box.disabled,"map interrupt")
+    await approach(on_foot,atan2(offset.x,offset.z))
+    tap(KEY_F)
+    await frames(120)
+    check(rides.current==b,"remount")
+    tap(KEY_R)
+    await frames(30)
+    check(not rides.current and b.at==parked and not b.box.disabled,"R")
+    await approach(on_foot,atan2(offset.x,offset.z))
+    tap(KEY_F)
+    await frames(126)
+    b.at.y=-8.
+    await frames(2)
+    check(rides.current==b and b.at==parked and rides.message_time>0.,"vehicle-specific safe restore")
+    tap(KEY_ESCAPE)
+    game.handle_menu(game.hud.Action.HOME)
+    tap(KEY_RIGHT)
+    tap(KEY_ENTER)
+    await frames(85)
+    check(game.page==game.Page.HOME and not rides.current and b.at==start and not b.used,"title resets")
+    tap(KEY_ENTER)
+    await frames(90)
+    check(game.page==game.Page.WALK and not player.frozen and not rides.current,"new session")
+    print("SESSION ",checks," failed=",failures)
+    quit(int(failures>0))

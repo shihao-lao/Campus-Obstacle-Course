@@ -177,7 +177,7 @@ func solve(leg: Leg, pelvis: Basis) -> void:
 
 
 func apply(hips: int, phase: float, stride: float, motion: Vector2, stepping: bool,
-        state: StringName, speed: float, turn: float, dt: float, blend: float, stop: float) -> Vector3:
+        state: StringName, speed: float, turn: float, dt: float, blend: float, stop: float, dip := 0., widen := 0.) -> Vector3:
     var pos:=rig.get_bone_pose_position(hips)
     var change:=(rig.global_position.y-old_floor)*units_per_metre
     old_floor=rig.global_position.y
@@ -200,6 +200,7 @@ func apply(hips: int, phase: float, stride: float, motion: Vector2, stepping: bo
             var step:=TAU*(turn_step+shift)
             leg.target.y+=.083*maxf(0.,sin(step))*pivot_weight
             leg.target.z+=.061*cos(step)*signf(turn)*pivot_weight
+        leg.target.x += leg.sign_x*widen
         probe(leg,dt,change)
         var contact:=1.-smoothstep(.07,.21,leg.target.y-.09)
         var flat:=support(Transform3D(leg.rotation,leg.target),leg.toe_offset,leg.toe_angle)
@@ -214,7 +215,7 @@ func apply(hips: int, phase: float, stride: float, motion: Vector2, stepping: bo
         var length:=leg.thigh_len+leg.shin_len-.002
         var vertical:=sqrt(maxf(0.,length*length-delta.x*delta.x-delta.z*delta.z))
         limit=minf(limit,delta.y+vertical)
-    var height:=pos.y+clampf(minf(ground,limit),-.19,.19)-.062*stop
+    var height:=pos.y+clampf(minf(ground,limit),-.19,.19)-.062*stop-dip
     # Do not pass a discontinuous curb height on to the rendered pelvis.
     if previous_height>0. and dt>0.:
         height=clampf(height,previous_height-1.85*dt,previous_height+1.85*dt)

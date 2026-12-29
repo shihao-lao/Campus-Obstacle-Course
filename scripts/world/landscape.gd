@@ -2,7 +2,7 @@
 extends Node3D
 
 # Reversible additions to the simplified surroundings of the model. Keep the original
-# trees and seats linked to the courts district, including their imported mesh LODs.
+# trees and seats linked to the woodland and courts, including their imported mesh LODs.
 @export var plan: Resource
 @export var enabled := true
 @export var plantings := true
@@ -11,6 +11,7 @@ extends Node3D
 @export var sports := true
 const CELL := 76.0
 const FOREST_RANGE := 338.0
+const STREET_RANGE := 224.0
 const NET = preload("res://shaders/goal_net.gdshader")
 var parts := {}
 var groups := {}
@@ -23,19 +24,40 @@ func _ready() -> void:
     lettering.font_names = PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","SimHei"])
     lettering.font_weight = 700
     horizon()
+    forecourt()
     if plantings: plant()
     if road_furniture:
         lights()
         pavement()
     if signs: porches()
     if sports:
-        goal(1.)
-        goal(-1.)
+        # Both football goals and auxiliary frames now come from J16.
         tennis()
     flush_batches()
     parts.clear()
     groups.clear()
     bodies.clear()
+
+
+func forecourt() -> void:
+    # Continue the pavement beyond the playable outline at the north gate.
+    # This visual strip is behind the physical boundary of the original road.
+    var street:=get_node_or_null("../MainGate/Gate")
+    if not street: return
+    var road:=street.find_child("v2243 *",true,false) as MeshInstance3D
+    if not road: return
+    var sidewalk:=BoxMesh.new()
+    sidewalk.size=Vector3(52.,.16,22.)
+    var asphalt:=road.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+    asphalt.uv1_scale=Vector3(8.,3.4,1.)
+    sidewalk.material=asphalt
+    var apron:=MeshInstance3D.new()
+    apron.name="NorthStreet"
+    apron.mesh=sidewalk
+    apron.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    apron.transform=Transform3D(Basis(Vector3.UP,.76285),Vector3(-164.276,-.112,-280.728))
+    apron.position+=Vector3(-.691,0.,-.72284)*22.98
+    add_child(apron)
 
 
 func horizon() -> void:
@@ -80,7 +102,10 @@ func cell(p: Vector3) -> Vector2i:
 
 
 func instance(mesh: Mesh, pose: Transform3D, end: float, shadows := true) -> void:
-    var key := [mesh,cell(pose.origin),end,shadows]
+    # The dense street trees need a tighter culling box than benches and lamps.
+    var step := CELL*.5 if end==STREET_RANGE else CELL
+    var plot := Vector2i(floori(pose.origin.x/step),floori(pose.origin.z/step))
+    var key := [mesh,plot,end,shadows,step]
     if not groups.has(key): groups[key]=[]
     groups[key].append(pose)
 
@@ -92,7 +117,7 @@ func flush_batches() -> void:
         mm.transform_format = MultiMesh.TRANSFORM_3D
         mm.mesh = key[0]
         mm.instance_count = poses.size()
-        var origin := Vector3(key[1].x+.5,0,key[1].y+.5)*CELL
+        var origin: Vector3 = Vector3(key[1].x+.5,0,key[1].y+.5)*key[4]
         for i in poses.size():
             var pose: Transform3D = poses[i]
             pose.origin -= origin
@@ -104,7 +129,9 @@ func flush_batches() -> void:
         item.visibility_range_end = key[2]
         item.visibility_range_end_margin = 6.
         item.lod_bias = .54 if key[2]==FOREST_RANGE else .85
-        if key[2]==FOREST_RANGE: item.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+        if key[2]==STREET_RANGE:
+            item.lod_bias=.33 if "bark" in mm.mesh.resource_name else .52
+        if key[2] in [STREET_RANGE,FOREST_RANGE]: item.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
         if not key[3]: item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         add_child(item)
 
@@ -148,15 +175,43 @@ func plant() -> void:
         for term in ["行道树 0","行道树 1","木条长椅"]:
             if term in mesh.resource_name: source[term]=mesh
     if separate: court.free()
-    if source.size()<3:
+    # Match the secondary streets to the two species in the park. These
+    # are references to the existing imported arrays and cutout materials.
+    var forest:=get_node_or_null("../LibraryGardens/Woodland")
+    var species:={}
+    if forest:
+        for obj in forest.find_children("*","GeometryInstance3D",true,false):
+            var mesh:Mesh
+            if obj is MultiMeshInstance3D: mesh=obj.multimesh.mesh
+            if obj is MeshInstance3D: mesh=obj.mesh
+            if not mesh: continue
+            for term in ["J16 TG CamphorC bark","J16 TG CamphorC leaf","L18 PlaneA bark","L18 PlaneA leaf"]:
+                if term in mesh.resource_name: species[term]=mesh
+            if species.size()==4: break
+    if not source.has("行道树 0") or not source.has("木条长椅"):
         push_error("Courts tree or seat is missing. Check the GLB import.")
         return
+    var soil:=primitive("TreePit","5c4831")
+    var edge:=primitive("Kerb","aaa397")
     var trees: PackedFloat32Array = plan.trees
     for i in range(0,trees.size(),6):
         var pose := frame(trees,i)
         var s := trees[i+4]
-        var mesh: Mesh = source["行道树 0" if trees[i+5]<.5 else "行道树 1"]
-        instance(mesh,pose.scaled_local(Vector3.ONE*s),FOREST_RANGE)
+        if pose.origin.y>-.15 and species.size()==4:
+            var plane:=trees[i+5]>.5
+            var label:="L18 PlaneA" if plane else "J16 TG CamphorC"
+            var stem:=pose.scaled_local(Vector3.ONE*s*(.685 if plane else .85))
+            instance(species[label+" bark"],stem,STREET_RANGE)
+            instance(species[label+" leaf"],stem,STREET_RANGE)
+            if pose.origin.y<-.08:
+                # Align the inset soil and its flush paving border to the road grid.
+                var pit:=Transform3D(Basis(Vector3.UP,.763),pose.origin)
+                part(soil,pit,Vector3(0.,.001,0.),Vector3(1.32,.012,1.32),80.,false)
+                for sign_i in [-1.,1.]:
+                    part(edge,pit,Vector3(.71*sign_i,.006,0.),Vector3(.1,.021,1.52),80.,false)
+                    part(edge,pit,Vector3(0.,.006,.71*sign_i),Vector3(1.32,.021,.1),80.,false)
+        else:
+            instance(source["行道树 0"],pose.scaled_local(Vector3.ONE*s),FOREST_RANGE)
         if pose.origin.y > -.15:
             collision(pose.translated_local(Vector3.UP*1.9*s),Vector3(.42,3.8,.42)*s,true)
     var seats: PackedFloat32Array = plan.seats
@@ -198,6 +253,8 @@ func pavement() -> void:
             var length := a.distance_to(b)
             var pose := Transform3D(Basis(Vector3.UP,atan2(a.z-b.z,b.x-a.x)),(a+b)*.5)
             if outdoor:
+                # H14 already includes the stone curb and traffic rails.
+                if pose.origin.distance_to(Vector3(-164.276,0.,-280.728))<29.: continue
                 part(stone,pose,Vector3.UP*.03,Vector3(length,.30,.26),345.)
                 part(rail,pose,Vector3.UP*1.12,Vector3(length,.066,.075),345.)
                 part(rail,pose,Vector3.UP*.56,Vector3(length,.049,.046),345.)
@@ -241,36 +298,6 @@ func porches() -> void:
         sign.visibility_range_end = 62.
         sign.transform = pose.translated_local(Vector3(0,2.806,1.198))
         add_child(sign)
-
-
-func goal(side: float) -> void:
-    var pitch := Transform3D(Basis(Vector3.UP,deg_to_rad(24.)),Vector3(265,-.055,-79))
-    # The local +Z axis points into the goal.
-    var pose := pitch.translated_local(Vector3(52.5*side,0,0)).rotated_local(Vector3.UP,side*PI/2.)
-    var pipe := primitive("Posts","ebece3",true,.24)
-    var panel := QuadMesh.new()
-    panel.size = Vector2.ONE
-    var net_material := ShaderMaterial.new()
-    net_material.shader = NET
-    panel.material = net_material
-    panel.resource_name = "Net"
-    for x in [-3.72,3.72]:
-        part(pipe,pose,Vector3(x,1.25,0),Vector3(.12,2.50,.12))
-        part(pipe,pose,Vector3(x,1.25,1.5),Vector3(.05,2.5,.05))
-        for y in [.03,2.5]:
-            var rail := pose.translated_local(Vector3(x,y,.75)).rotated_local(Vector3.RIGHT,PI/2.)
-            part(pipe,rail,Vector3.ZERO,Vector3(.05,1.5,.05))
-        var end := pose.translated_local(Vector3(x,1.25,.75))
-        part(panel,end.rotated_local(Vector3.UP,PI/2.),Vector3.ZERO,Vector3(1.5,2.5,1),65.,false)
-        collision(end,Vector3(.12,2.5,1.59))
-    for z in [0.,1.5]:
-        var crossbar := pose.translated_local(Vector3(0,2.5,z)).rotated_local(Vector3.BACK,PI/2.)
-        part(pipe,crossbar,Vector3.ZERO,Vector3(.12,7.56,.12))
-    var roof := pose.translated_local(Vector3(0,2.5,.75))
-    part(panel,roof.rotated_local(Vector3.RIGHT,PI/2.),Vector3.ZERO,Vector3(7.44,1.5,1),65.,false)
-    part(panel,pose,Vector3(0,1.25,1.5),Vector3(7.44,2.5,1),65.,false)
-    collision(roof,Vector3(7.56,.12,1.6))
-    collision(pose.translated_local(Vector3(0,1.25,1.5)),Vector3(7.44,2.5,.064))
 
 
 func tennis() -> void:

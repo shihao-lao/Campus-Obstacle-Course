@@ -2,30 +2,19 @@ extends Node3D
 
 enum Phase { IDLE, MENU, SHOOT, RACE, RESULT }
 enum Venue { COURT, TRACK }
-const STUDENTS := [
-    {
-        "name":"阿泽", "place":"一期篮球场", "position":Vector3(354.9,.036,-229.45),
-        "radius":3.2, "yaw":.45, "shirt":Color("ee8545"),
-        "challenge":"限时投篮", "hello":"等人凑半场呢。要不要先比比投篮？",
-        "lines":["三号场傍晚最抢手，下课得跑着来占场。","刚才那记空心球，连隔壁场的同学都叫好了！","投完这组就去风华园，你想吃什么？"]
-    },
-    {
-        "name":"小林", "place":"一号体育场", "position":Vector3(189.45,-.055,-63.45),
-        "radius":3.7, "yaw":-1.35, "shirt":Color("46c9b5"),
-        "challenge":"绕圈计时", "hello":"我来掐表。跟着金色标记跑一圈，怎么样？",
-        "lines":["体测那天我起跑太快，最后半圈全靠室友喊加油。","弯道出来就是直道，到那儿再加速。","晚自习前来跑两圈，正好赶得上看日落。"]
-    }
-]
+const STUDENTS := preload("res://scripts/world/campus_config.gd").SPORTS_HOSTS
+const SemesterRules = preload("res://scripts/semester/semester_config.gd")
 const SHOT_SECONDS := 15.
 const SHOT_COOLDOWN := .48
 const SWEEP_SECONDS := 1.05
 const HIT_HALF_WIDTH := .115
-const CHECK_RADIUS := 4.5
+const CHECK_RADIUS := 2.1
 const RESULT_SECONDS := 3.
-const FIELD_CENTER := Vector2(265.,-79.)
-const FIELD_ANGLE := deg_to_rad(-24.)
-const HALF_STRAIGHT := 42.2
-const LANE_RADIUS := 41.38
+# J16 tray centre, straight half-length and fourth lane centre line in metres.
+const FIELD_CENTER := Vector2(294.38747,-91.43025)
+const FIELD_ANGLE := -0.427
+const HALF_STRAIGHT := 42.195
+const LANE_RADIUS := 36.5 + 3.5 * 1.22
 const FIELD_LIMIT := 55. # Outer edge of the lanes plus room to recover a missed turn.
 
 @onready var player = get_parent().player
@@ -35,6 +24,7 @@ var students: Array[Node3D] = []
 var phase := Phase.IDLE
 var venue := -1
 var line := ""
+var selected := 0
 var elapsed := 0.
 var made := 0
 var attempts := 0
@@ -42,6 +32,7 @@ var last_shot := -1.
 var points: Array[Vector2] = []
 var next := 0
 var marker: Node3D
+var duel := false
 
 
 func _ready() -> void:
@@ -73,7 +64,7 @@ func nearby_student() -> int:
     if not player.is_on_floor() or player.crouching: return -1
     for i in students.size():
         var distance: float = player.global_position.distance_to(students[i].global_position)
-        if distance <= STUDENTS[i].radius: return i
+        if distance <= STUDENTS[i].radius and not students[i].has_meta("yielding"): return i
     return -1
 
 
@@ -85,16 +76,19 @@ func animate_students(dt: float) -> void:
     for i in students.size():
         var student = students[i]
         var offset: Vector3 = student.global_position-player.global_position
-        if offset.length_squared() > 45.*45.: continue
+        if offset.length_squared() > 45.*45. or student.has_meta("yielding"): continue
         var facing: float = STUDENTS[i].yaw
         if venue == i and not racing() and offset.length_squared() > .01:
             facing = atan2(offset.x,offset.z)
         student.pose(0.,facing,dt,true,0.,false,INF)
+        if venue!=i: student.watch_passage(-offset,dt)
 
 
 func begin(index: int) -> void:
     venue = index
     phase = Phase.MENU
+    selected = 0
+    elapsed = 0.
     line = STUDENTS[index].hello
     var offset: Vector3 = player.global_position-students[index].global_position
     player.face_override = atan2(offset.x,offset.z)
@@ -109,6 +103,9 @@ func begin(index: int) -> void:
 
 func close() -> void:
     if not active(): return
+    if duel:
+        get_parent().semester.rival.reset_duel()
+        duel = false
     clear_marker()
     students[venue].motion.emote = &""
     player.face_override = INF
@@ -126,13 +123,32 @@ func close() -> void:
     hud.queue_redraw()
 
 
+func dialogue_keys() -> Array:
+    if venue==Venue.COURT: return [KEY_V,KEY_1,KEY_2,KEY_3]
+    return [KEY_1,KEY_2,KEY_3]
+
 func key(code: int) -> void:
+    if code==KEY_Q and racing():
+        get_parent().semester.drink()
+        return
     if code == KEY_ESCAPE:
         close()
         return
     match phase:
         Phase.MENU:
+            var keys := dialogue_keys()
+            if code in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:
+                var step := -1 if code in [KEY_UP,KEY_W] else 1
+                selected = posmod(selected+step,keys.size())
+                sound.play("move")
+            if code in [KEY_ENTER,KEY_KP_ENTER]: code = keys[selected]
+            if code in keys: selected = keys.find(code)
             match code:
+                KEY_V:
+                    if venue==Venue.COURT:
+                        close()
+                        get_parent().court.league.enter()
+                        sound.play("ok")
                 KEY_1:
                     var choices: Array = STUDENTS[venue].lines.duplicate()
                     if choices.size() > 1: choices.erase(line)
@@ -153,6 +169,7 @@ func key(code: int) -> void:
             if code == KEY_SPACE and elapsed-last_shot >= SHOT_COOLDOWN:
                 # 暂用 Kai 待机姿势和 HUD 出手反馈，在此替换为专属投篮动作。
                 last_shot = elapsed
+                player.stamina.spend(player.stamina.Rules.SHOT_COST)
                 attempts += 1
                 var hit := absf(cursor()-.5) <= HIT_HALF_WIDTH
                 if hit: made += 1
@@ -183,7 +200,9 @@ func tick(dt: float) -> bool:
                 close()
                 hud.announce("已离开体育场，计时取消")
                 return false
-            if here.distance_to(points[next]) <= CHECK_RADIUS:
+            if duel and get_parent().semester.rival.advance(dt,SemesterRules.RACE_SPEED):
+                finish("阿凯先到，回到起点可以再战")
+            elif here.distance_to(points[next]) <= CHECK_RADIUS:
                 next += 1
                 if next == points.size():
                     finish("完赛用时    %.2f 秒" % elapsed)
@@ -194,7 +213,7 @@ func tick(dt: float) -> bool:
             if elapsed >= RESULT_SECONDS:
                 close()
                 return false
-    if phase != Phase.MENU: hud.queue_redraw()
+    if phase != Phase.MENU or elapsed<.28: hud.queue_redraw()
     if racing(): return false
     player.travel(Vector2.ZERO,false,false,dt)
     return true
@@ -203,24 +222,44 @@ func tick(dt: float) -> bool:
 func finish(summary: String) -> void:
     clear_marker()
     line = summary
+    var progress = get_parent().semester.progress
+    if duel:
+        var won := next==points.size()
+        progress.race_result(elapsed,won)
+        if won: line = "战胜阿凯    %.2f 秒    +%d 金币"%[elapsed,SemesterRules.REWARDS.duel]
+    else:
+        var result := elapsed if racing() else float(made)
+        var reward: int = progress.sports_result("lap" if racing() else "shoot",result)
+        if reward>0: line += "   +%d 金币"%reward
     phase = Phase.RESULT
     elapsed = 0.
     player.velocity = Vector3.ZERO
     sound.play("ok")
 
 
+func begin_duel() -> void:
+    venue = Venue.TRACK
+    duel = true
+    for p in SemesterRules.RUN_ROUTE: points.append(FIELD_CENTER+p.rotated(FIELD_ANGLE))
+    get_parent().semester.rival.start_duel(self)
+    launch()
+
 func start_lap() -> void:
+    # Start on the south finish line. Subdivide the curves so a straight
+    # sprint between successive rings stays within the eight painted lanes.
+    for sign_x in [1.,-1.]:
+        for step in range(1,4):
+            var along:=lerpf(-HALF_STRAIGHT,HALF_STRAIGHT,step/3.)
+            var offset:=Vector2(along,LANE_RADIUS)*float(sign_x)
+            points.append(FIELD_CENTER+offset.rotated(FIELD_ANGLE))
+        for step in range(1,13):
+            add_bend(sign_x*HALF_STRAIGHT,90.*sign_x-step*15.)
+    launch()
+
+func launch() -> void:
     phase = Phase.RACE
     player.face_override = INF
-    # Invert campus_surface.gdshader's field transform. Start on the west bend.
-    for degrees in [-135,-90]:
-        add_bend(-HALF_STRAIGHT,degrees)
-    points.append(FIELD_CENTER+Vector2(0,-LANE_RADIUS).rotated(FIELD_ANGLE))
-    for degrees in [-90,-45,0,45,90]:
-        add_bend(HALF_STRAIGHT,degrees)
-    points.append(FIELD_CENTER+Vector2(0,LANE_RADIUS).rotated(FIELD_ANGLE))
-    for degrees in [90.,135.,180.,202.5]:
-        add_bend(-HALF_STRAIGHT,degrees)
+    elapsed = 0.
     # The map landing faces the football field. Point down the track once at start.
     var direction: Vector2 = points[0]-hud.point()
     player.yaw = atan2(-direction.x,-direction.y)
@@ -253,7 +292,7 @@ func add_bend(center_x: float, degrees: float) -> void:
 
 
 func move_marker() -> void:
-    marker.global_position = Vector3(points[next].x,.02,points[next].y)
+    marker.global_position = Vector3(points[next].x,.052,points[next].y)
 
 
 func clear_marker() -> void:

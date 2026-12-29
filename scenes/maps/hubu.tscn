@@ -19,6 +19,13 @@
 [ext_resource type="Script" path="res://scripts/ui/menu_camera.gd" id="15_cam"]
 [ext_resource type="Script" path="res://scripts/systems/audio_manager.gd" id="16_audio"]
 
+[ext_resource type="PackedScene" path="res://scenes/maps/library_gardens.tscn" id="17_LibraryGardens"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/main_gate.tscn" id="18_MainGate"]
+[ext_resource type="PackedScene" path="res://scenes/maps/track_and_field.tscn" id="19_TrackAndField"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/student_halls.tscn" id="20_StudentHalls"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/innovation_centre.tscn" id="21_InnovationCentre"]
+[ext_resource type="PackedScene" path="res://scenes/maps/market_walk.tscn" id="22_MarketWalk"]
+
 [node name="HUBU" type="Node3D"]
 physics_interpolation_mode = 2
 script = ExtResource("9_map")
@@ -37,11 +44,23 @@ script = ExtResource("9_map")
 
 [node name="CamphorLane" parent="." instance=ExtResource("6_lane")]
 
+[node name="LibraryGardens" parent="." instance=ExtResource("17_LibraryGardens")]
+
+[node name="MainGate" parent="." instance=ExtResource("18_MainGate")]
+
+[node name="TrackAndField" parent="." instance=ExtResource("19_TrackAndField")]
+
+[node name="StudentHalls" parent="." instance=ExtResource("20_StudentHalls")]
+
+[node name="InnovationCentre" parent="." instance=ExtResource("21_InnovationCentre")]
+
+[node name="MarketWalk" parent="." instance=ExtResource("22_MarketWalk")]
+
 [node name="Landscape" parent="." instance=ExtResource("12_garden")]
 
 [node name="Explorer" parent="." instance=ExtResource("8_visitor")]
 physics_interpolation_mode = 1
-position = Vector3(410.25, 0.08, -282.9)
+position = Vector3(125.1, 0.14, -140.4)
 
 [node name="CampusActions" type="Node3D" parent="."]
 script = ExtResource("13_interact")
@@ -81,8 +100,8 @@ script = ExtResource("11_guide")
 
 [node name="MainMenu" parent="Guide" instance=ExtResource("14_title")]
 
-[node name="Curtain" type="ColorRect" parent="Guide"]
+[node name="Curtain" type="TextureRect" parent="Guide"]
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.015,0.06,0.05,1.0)
+expand_mode = 1

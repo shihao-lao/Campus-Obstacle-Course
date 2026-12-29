@@ -1,6 +1,6 @@
 extends Node3D
 
-# The authored v013 door set is already modelled open. Separate only the
+# The authored v019 door set is already modelled open. Separate only the
 # front glazing, trim, push bar and vinyl by their original indexed faces.
 # The frame, sensor, sill, lamp and rear glazing stay exactly where they were.
 const OFFSET := 1.898

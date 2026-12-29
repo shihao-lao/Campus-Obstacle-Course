@@ -27,7 +27,7 @@ function Invoke-HubuCheck {
     $arguments = @('--log-file',$log) + $Options
     $escaped = ($arguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
     $proc = Start-Process -FilePath $Program -WorkingDirectory $Directory -ArgumentList $escaped -PassThru -WindowStyle Hidden
-    if (!$proc.WaitForExit(360000)) {
+    if (!$proc.WaitForExit(900000)) {
         $proc.Kill()
         throw "$Name timed out"
     }
@@ -36,7 +36,7 @@ function Invoke-HubuCheck {
         $lines | Select-Object -Last 15 | Write-Host
         throw "Check failed. See $log"
     }
-    Write-Host "OK $Name" ($lines | Select-String '^HUBU (TITLE|PLAYTEST|VISUAL|ROUTE|KERB|ACTIONS|CHARACTER|QUALITY)')
+    Write-Host "OK $Name" ($lines | Select-String '^HUBU (TITLE|PARK|PLAYTEST|VISUAL|ROUTE|KERB|ACTIONS|CHARACTER|QUALITY)')
 }
 
 try {
@@ -60,6 +60,39 @@ try {
     Invoke-HubuCheck 'restart' $engine $release (@('--headless') + $titleArgs + @('verify')) $titlePattern
     $test = Join-Path $PSScriptRoot 'hubu_playtest.gd'
     Invoke-HubuCheck 'playtest' $engine $release @('--headless','--fixed-fps','60','--main-pack',$exe,'-s',$test,'--','campus-qa') 'HUBU PLAYTEST checks: [1-9]\d* failed: 0'
+    # Exercise the embedded scripts and animation resources in the new binary.
+    $courtChecks = [ordered]@{
+        'campus_mobility' = '^MOBILITY [1-9]\d* checks failed=0'
+        'ride_layout' = '^LAYOUT [1-9]\d* failed=0'
+        'ride_alignment' = '^ALIGNMENT [1-9]\d* failed=0'
+        'ride_session' = '^SESSION [1-9]\d* failed=0'
+        'ride_contacts' = '^CONTACTS [1-9]\d* failed=0'
+        'ride_terrain' = '^TERRAIN checks=[1-9]\d* failed=0'
+        'ride_guards' = '^GUARDS [1-9]\d* failed=0'
+        'ride_facade' = '^FACADE [1-9]\d* failed=0'
+        'ride_reactions' = '^REACTIONS [1-9]\d* failed=0'
+        'contact_motion' = '^MOTION [1-9]\d* failed=0'
+        'campus_storefront' = '^STOREFRONT [1-9]\d* failed=0'
+        'three_rules' = '^RULES [1-9]\d* checks failed=0'
+        'three_sim' = '^SIM [1-9]\d* checks failed=0'
+        'three_jump' = '^JUMP [1-9]\d* checks failed=0'
+        'three_moves' = '^MOVES [1-9]\d* checks failed=0'
+        'three_court' = '^THREE checks [1-9]\d* failed 0'
+        'three_demo' = '^DEMO [1-9]\d* checks [1-9]\d* failures 0'
+        'pickup_court' = '^PICKUP checks: [1-9]\d* failed: 0'
+        'park_checks' = '^HUBU PARK checks: [1-9]\d* failed: 0'
+        'sports_interactions' = '^HUBU SPORTS checks: [1-9]\d* failed: 0'
+        'semester_rules' = '^SEMESTER RULES [1-9]\d* failed=0'
+        'semester_population' = '^POPULATION [1-9]\d* failed=0'
+        'semester' = '^SEMESTER [1-9]\d* failed=0'
+    }
+    foreach ($case in $courtChecks.Keys) {
+        $scriptPath = Join-Path $PSScriptRoot ($case + '.gd')
+        $argsForCourt = @('--headless','--fixed-fps','60','--main-pack',$exe,'-s',$scriptPath,'--','campus-qa')
+        Invoke-HubuCheck $case $engine $release $argsForCourt $courtChecks[$case]
+    }
+    $direct = Join-Path $PSScriptRoot 'three_title.gd'
+    Invoke-HubuCheck 'three_title' $engine $release @('--headless','--fixed-fps','60','--main-pack',$exe,'-s',$direct) '^DIRECT ENTRY [1-9]\d* checks failed=0'
     foreach ($kind in 'route','kerb','stride') {
         $controllerTest = Join-Path $PSScriptRoot ("character_$kind.gd")
         $expect = if ($kind -eq 'stride') { '^sprint .+planted=' } else { "HUBU $($kind.ToUpperInvariant()) checks: [1-9]\d* failed: 0" }

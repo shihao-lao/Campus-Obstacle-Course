@@ -112,7 +112,7 @@ func round_trip(n: int) -> void:
     await frames(78)
     check(app.page==app.Page.WALK and app.player.camera.current and not app.camera.current and app.hud.visible,"walk camera")
     if not rendered: check(not app.player.frozen,"release movement")
-    var destination:=3 if n==0 else 0
+    var destination: int=3 if n==0 else app.Atlas.START
     check(app.hud.point().distance_to(app.Atlas.stop_point(destination))<.15,"correct landing")
     key(KEY_M)
     key(KEY_ESCAPE)
@@ -175,7 +175,7 @@ func run() -> void:
         app.on_focus(false)
         app.on_focus(true)
         check(home() and app.hud.help_time==9. and not app.hud.minimal and not app.hud.show_fps,"blocked shortcuts and focus")
-        check(not app.player.actions.requested and not app.player.strolling and not app.player.jump_queued,"blocked player")
+        check(not app.player.actions.requested and not app.player.jump_queued,"blocked player")
         if rendered: app.on_focus(root.has_focus())
         key(KEY_S)
         key(KEY_ENTER)

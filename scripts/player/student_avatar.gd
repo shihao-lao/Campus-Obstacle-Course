@@ -15,6 +15,7 @@ var clock := 0.
 var blink_clock := 0.
 var blink_interval := 3.27
 var glance := Vector2.ZERO
+var attention := 0.
 
 func _ready() -> void:
     assert(skeleton.get_bone_count()==59)
@@ -56,6 +57,20 @@ func pose(speed: float, facing: float, dt: float, grounded: bool, vertical: floa
     motion.advance(speed,dt,grounded,vertical,crouching,floor_distance)
     animate_face(dt)
     ground_contact(grounded)
+
+# A nearby passer-by is first followed with the eyes, then the head.
+# Applied after the ordinary pose so the gaze never twists the whole body.
+func watch_passage(offset: Vector3, dt: float) -> void:
+    var look := 0.
+    if offset.length_squared()<18. and absf(offset.y)<1.15:
+        var local := global_basis.orthonormalized().inverse()*offset
+        var angle := atan2(-local.x,-local.z)
+        var range_weight := 1.-smoothstep(1.4,4.2,offset.length())
+        look = clampf(angle,-.82,.82)*range_weight*(1.-smoothstep(1.55,2.12,absf(angle)))
+    if absf(look)+absf(attention)<.001: return
+    attention = lerpf(attention,look,1.-exp(-dt*7.))
+    motion.offset_bone(motion.neck,Vector3(-.032*absf(attention),attention*.69,-.052*attention))
+    glance.x += (clampf(look*.37,-.2,.2)-glance.x)*(1.-exp(-dt*21.))
 
 func ground_contact(grounded: bool) -> void:
     # Very local diffuse occlusion under the load-bearing foot supplements

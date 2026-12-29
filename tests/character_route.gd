@@ -54,7 +54,10 @@ func walk(destination: Vector3) -> bool:
     var last:=point()
     look(to)
     key(KEY_W,true)
-    for i in 680:
+    # The 19.9 m aisle takes over 720 ticks at 1.65 m/s. Allow acceleration
+    # without relaxing the stall check, arrival tolerance or route.
+    var travel_ticks := ceili(point().distance_to(to)*Engine.physics_ticks_per_second/actor.walk_speed)
+    for i in maxi(680,travel_ticks+60):
         if point().distance_to(to)<.24: break
         if i%6==0: look(to)
         var prev:=point()
@@ -94,7 +97,7 @@ func library() -> void:
     tap(KEY_ENTER)
     await wait_ticks(30)
     if not check(point().distance_to(Vector2(79.,-146.5))<.4,"map shortcut"):return
-    for target in [Vector3(91,0,-159),Vector3(105.4,0,-176),Vector3(114.28,0,-186.6)]:
+    for target in [Vector3(81,0,-151),Vector3(91,0,-159),Vector3(96.3,0,-162.8),Vector3(105.4,0,-176),Vector3(114.28,0,-186.6)]:
         if not await walk(target):return
     if not check(absf(actor.position.y-4.62)<.18,"climb staircase"):return
     if not await walk(actions.doors[1].to_global(Vector3(0.,0.,2.24))):return
@@ -130,6 +133,7 @@ func run() -> void:
     current_scene=game
     actor=game.player
     actions=actor.actions
+    game.arrive(0)
     await wait_ticks(40)
     await coffee()
     await library()

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/hubu/gardens.glb" id="1_gardens"]
+[ext_resource type="PackedScene" path="res://assets/models/hubu/park.glb" id="2_park"]
+[ext_resource type="PackedScene" path="res://assets/models/hubu/woodland.glb" id="3_woodland"]
+
+[node name="LibraryGardens" type="Node3D"]
+
+[node name="Gardens" parent="." instance=ExtResource("1_gardens")]
+
+[node name="Park" parent="." instance=ExtResource("2_park")]
+
+[node name="Woodland" parent="." instance=ExtResource("3_woodland")]

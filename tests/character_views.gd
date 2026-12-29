@@ -79,12 +79,10 @@ func run():
     game.arrive(3)
     await shot("library",38)
     game.arrive(6)
-    p.relocate(Vector3(222,.15,-78.5),-1.48,-.10)
+    p.relocate(Vector3(283.33,.13,-41.61),-1.144,-.10)
     for j in 25: await physics_frame
     key(KEY_W,true)
-    key(KEY_X,true)
     await shot("walking",60)
-    key(KEY_X,false)
     key(KEY_SHIFT,true)
     await shot("sprint",70)
     if wide_camera and (not p.camera.current or absf(p.arm-5.)>.06 or absf(p.camera.fov-65.)>.12): failed=true
@@ -94,22 +92,29 @@ func run():
     await shot("rest",60)
     if wide_camera and (not p.camera.current or absf(p.arm-4.8)>.06 or absf(p.camera.fov-61.)>.12): failed=true
     print("Rest arm=",p.arm," fov=",p.camera.fov)
-    game.arrive(3)
-    p.relocate(p.position,PI-.71,-.1)
+    # V019 added a tree between the old fixed back camera and the library.
+    # Use the open paving at the actual park spawn for all four close-ups.
+    game.arrive(5 if before else 9)
+    var front := 2.64
+    p.relocate(p.position,front-PI,-.1)
     for i in 24: await physics_frame
-    aim(-.71,3.21,1.26,.94)
-    await shot("front")
-    aim(-.71+PI*.5,3.21,1.26,.94)
-    await shot("side")
-    aim(-.71+PI,3.21,1.26,.94)
-    await shot("back")
-    aim(-.40,1.1,1.66,1.52)
-    await shot("portrait")
+    for title in ["front","side","back","portrait"]:
+        var side:float={"front":0., "side":-PI*.5, "back":-PI, "portrait":.31}[title]
+        if title=="portrait": aim(front+side,.97,1.48,1.32)
+        else: aim(front+side,2.86,1.12,.79)
+        await physics_frame
+        for h in ([1.37] if title=="portrait" else [.23,.85,1.37]):
+            var ray:=PhysicsRayQueryParameters3D.create(p.global_position+Vector3.UP*h,cine.global_position,1,[p.get_rid()])
+            var obstacle:Dictionary=p.get_world_3d().direct_space_state.intersect_ray(ray)
+            if not obstacle.is_empty():
+                print("FAIL blocked portrait view ",title," at ",obstacle.position)
+                failed=true
+        await shot(title)
     if not before:
         p.model.blink_clock=p.model.blink_interval
         await shot("blink",4)
     game.arrive(6)
-    p.relocate(Vector3(222,.15,-78.5),-1.48,-.10)
+    p.relocate(Vector3(283.33,.13,-41.61),-1.144,-.10)
     for j in 25: await physics_frame
     key(KEY_W,true)
     key(KEY_SHIFT,true)

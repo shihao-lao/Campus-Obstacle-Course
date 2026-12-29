@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/hubu/avenue.glb" id="1_avenue"]
+[ext_resource type="PackedScene" path="res://assets/models/hubu/market.glb" id="2_market"]
+
+[node name="MarketWalk" type="Node3D"]
+
+[node name="Avenue" parent="." instance=ExtResource("1_avenue")]
+
+[node name="Market" parent="." instance=ExtResource("2_market")]

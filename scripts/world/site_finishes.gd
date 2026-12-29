@@ -11,7 +11,7 @@ const SURFACE = preload("res://assets/materials/campus_surface.tres")
 const FINISHES = {
     "Base.001": [0, "afa99e"], "Street.001": [1, "676b6c"],
     "Lawn.001": [2, "8b9e60"], "Reserved.001": [2, "899965"],
-    "Sport.001": [3, "497f55"], "Court.001": [6, "307666"],
+    "Court.001": [6, "307666"],
     "Porcelain": [4, "e0caaa"], "Chalk": [4, "eae1d1"],
     "Reveal": [5, "486776"], "Boundary.001": [1, "9d9b8e"],
     "Site.001": [1, "9da987"], "Pitch.001": [0, "d3cec0"]

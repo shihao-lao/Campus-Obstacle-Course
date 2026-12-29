@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-// Only used on the untextured site/OSM layers. v013's hand-made buildings keep their own materials.
+// Only used on the untextured site/OSM layers. v019's hand-made buildings keep their own materials.
 uniform int kind = 0;
 uniform vec3 tint : source_color = vec3(0.67, 0.68, 0.67);
 uniform sampler2D pavement : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -17,25 +17,6 @@ void vertex() {
 
 float stroke(float d, float half_width, float width) {
     return 1.0 - smoothstep(half_width-width,half_width+width,abs(d));
-}
-
-float field_paint(vec2 p, float edge) {
-    vec2 q=abs(p);
-    float radial=length(vec2(max(q.x-42.2,0.0),q.y));
-    float lane=abs(fract((radial-36.5)/1.22+0.5)-0.5)*1.22;
-    float line=stroke(lane,0.032,edge)*step(36.45,radial)*step(radial,46.32);
-    line=max(line,stroke(p.x+42.2,0.06,edge)*step(36.5,q.y)*step(q.y,46.3));
-    float box=max(q.x-52.5,q.y-34.0);
-    float penalty=max(36.0-q.x,q.y-20.16);
-    float goal=max(47.0-q.x,q.y-9.16);
-    float centre=stroke(length(p)-9.15,0.068,edge);
-    centre=max(centre,1.0-smoothstep(0.10,0.10+edge,length(p)));
-    float spot=length(vec2(q.x-41.5,p.y));
-    float marks=max(stroke(spot-9.15,0.06,edge)*step(q.x,36.0),1.0-smoothstep(0.12,0.12+edge,spot));
-    float inside=max(stroke(p.x,0.062,edge),max(centre,marks));
-    inside=max(inside,max(stroke(goal,0.063,edge),stroke(penalty,0.063,edge)));
-    inside=max(inside,stroke(length(q-vec2(52.5,34.0))-1.0,0.05,edge));
-    return max(line,max(stroke(box,0.065,edge),inside*step(box,0.0)));
 }
 
 void fragment() {
@@ -60,20 +41,10 @@ void fragment() {
     } else if (kind==1) {
         color=tint*clamp(0.46+3.75*grain_a,0.50,1.62)*macro;
         rough=0.78;
-    } else if (kind==2 || kind==3) {
+    } else if (kind==2) {
         color=tint*clamp(0.70+grain_b*1.27,0.63,1.48)*micro;
         color*=0.89+texture(grain,xz*2.5).g*0.74;
         rough=0.96;
-        if (kind==3) {
-            // Eight 1.22 m lanes and a 105 x 68 m pitch inside the original sports polygon.
-            vec2 d=xz-vec2(265.,79.);
-            vec2 p=vec2(dot(d,vec2(0.913545,0.406737)),dot(d,vec2(-0.406737,0.913545)));
-            float radial=length(vec2(max(abs(p.x)-42.2,0.),p.y));
-            float stripe=step(0.5,fract(p.x/10.5));
-            color*=mix(0.9,1.045,stripe);
-            color=mix(color,vec3(.34,.084,.054)*micro,step(36.5,radial)*step(radial,46.26));
-            color=mix(color,vec3(.84,.84,.76),field_paint(p,aa));
-        }
     } else if (kind==6) {
         // Both of the artist's smaller court outlines are retained. Six nets fit the
         // long northern pad. A seventh fits the single trapezoidal pad by Jiahui.
@@ -104,10 +75,25 @@ void fragment() {
         } else {
             float idx=floor(wall.x/1.35)+floor(wall.y/3.2)*37.;
             float variation=fract(sin(idx*56.27)*1746.81);
-            float mullion=stroke(fract(wall.x/1.35)-.5,.023,aa*.52);
-            color=mix(tint*(0.77+.39*variation),vec3(.32,.344,.351),mullion);
-            rough=0.245;
-            metal=0.38;
+            // Layer shallow frames, blinds and a reflected skyline on the
+            // generic window strips only. Authored facades use their own PBR.
+            float panel=fract(wall.x/1.35);
+            float side=min(panel,1.0-panel);
+            float border=stroke(side,.018,aa*.7);
+            float mullion=stroke(panel-.5,.008,aa*.52);
+            float frame=max(border,mullion*.66);
+            float detail=1.0-smoothstep(55.,195.,dist);
+            float pane=fract(wall.x/1.35*2.);
+            vec3 direction=normalize(surface_position-CAMERA_POSITION_WORLD);
+            float reflected=smoothstep(-.32,.58,direction.y+0.18*variation);
+            vec3 glass=tint*(.57+.5*variation)*mix(.69,1.56,reflected);
+            float blind=smoothstep(.23,.27,variation)*(1.-smoothstep(.70,.75,variation));
+            float fabric=.82+.16*sin(pane*40.0+idx*7.0);
+            glass=mix(glass,vec3(.355,.365,.348)*fabric,detail*blind*smoothstep(.76,.83,pane)*.4);
+            float recess=mix(.57,1.,smoothstep(.015,.09,side));
+            color=mix(glass*mix(1.,recess,detail),vec3(.20,.222,.244),frame*detail);
+            rough=mix(.30,.61,frame);
+            metal=mix(.28,.18,frame);
         }
     }
     ALBEDO=color;

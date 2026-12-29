@@ -156,7 +156,9 @@ func run():
     await photo("open")
     p.camera.current=true
     key(KEY_W,true)
-    await frames(27)
+    # Allow the walk from the handle to 0.8 m inside at the current walk speed.
+    var crossing: float = d.to_local(p.position).z+.8
+    await frames(ceili(crossing*Engine.physics_ticks_per_second/p.walk_speed)+6)
     key(KEY_W,false)
     await frames(17)
     at=d.to_local(p.position)
