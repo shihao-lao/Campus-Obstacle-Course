@@ -18,15 +18,20 @@
 
 ## 让 AI 帮我安装
 
-在 Windows x64 上，把下面整段发给能联网、保存文件和启动程序的 Agent。无需提前下载仓库。
+在 Windows x64 电脑上，复制下面整段，发给能联网并操作本机桌面的 Agent。游戏是单文件免安装版，无需提前下载仓库或安装 Godot。
 
 ```text
-请直接帮我下载并启动《湖北大学·武昌校区漫游》Windows x64 玩家版，完成后让游戏窗口保持打开。
+请现在就在我这台 Windows x64 电脑上下载并启动《湖北大学·武昌校区漫游》v0.7.0。我授权你下载下方官方玩家版、校验文件并打开游戏。请直接执行，不要只回复下载链接、命令或教程。
 
-1. 从 https://api.github.com/repos/shihao-lao/Campus-Obstacle-Course/releases/latest 获取最新正式版。读取 tag_name（例如 v0.7.0），在 assets 中找到 HUBU-Explore-<tag_name>-Windows-x64.exe 和 SHA256SUMS.txt。只用该 Release 返回的 browser_download_url，不下载源码或第三方镜像。
-2. 在当前用户的 %LOCALAPPDATA%\HUBU-Explore 下按版本建立目录。先下载校验文件，找到与 EXE 文件名完全匹配的 SHA-256，再下载游戏。允许 GitHub 重定向，给大文件预留充足时间。已有同名文件时先校验，通过就复用，不覆盖其他文件。
-3. 用 PowerShell 的 Get-FileHash -Algorithm SHA256 核对 EXE。校验缺失、不匹配、下载失败或系统安全提示拦截时停止并说明原因，不关闭系统防护。
-4. 校验成功后，若游戏已运行则切到原窗口，否则以普通用户身份启动 EXE。确认进程稳定且窗口出现，能查看屏幕时确认主菜单显示“开始漫游”。告诉我版本、保存路径和下次怎么打开。
+游戏直链（约 828 MiB）
+https://github.com/shihao-lao/Campus-Obstacle-Course/releases/download/v0.7.0/HUBU-Explore-v0.7.0-Windows-x64.exe
+SHA-256
+ed2348f256fbc6b80e0ecabc4205e60ab493fe00f0b1c652467d2936d71f7eef
+
+1. 在当前用户的 %LOCALAPPDATA%\HUBU-Explore\v0.7.0 目录保存游戏，目录不存在就创建。已有同名文件且 SHA-256 正确就复用。无需查版本、下载源码或安装引擎。
+2. 需要下载时，使用上面的 GitHub 直链，允许重定向，先保存为临时文件。等待下载完成，网络中断时尝试续传。确认大小为 868332384 字节，再用 PowerShell 的 Get-FileHash 核对 SHA-256。两项都一致后才保存为 HUBU-Explore-v0.7.0-Windows-x64.exe，不覆盖其他文件。
+3. 校验通过后，立即以普通用户身份在我的桌面打开游戏，显示窗口并保持运行。若同一游戏已经打开，就切换到现有窗口。不要重复启动，也不要等我退出才回复。
+4. 等待游戏加载，确认进程仍在运行、窗口已出现且能响应。能查看屏幕时确认主菜单显示“开始漫游”。最后告诉我游戏保存路径和下次如何打开。如果没有本机桌面权限、校验失败或系统拦截，请停止并说明原因，保留安全防护设置，准确报告是否已启动。
 ```
 
 ## 玩一个学期
