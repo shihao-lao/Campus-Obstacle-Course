@@ -1,6 +1,6 @@
 # 湖北大学 · 武昌校区漫游
 
-**0.7.0　秋色双园**　[新学期版 Windows 游戏](build/semester-windows/HUBU-Explore.exe)　·　[任务指南与自测清单](docs/hubu/semester/README.md)　·　[26 秒实机短片](docs/hubu/park/walk.mp4)　·　[18 站环校路线](docs/hubu/park/route.html)　·　[19 个机位对照](docs/hubu/park/index.html)　·　[模型与验收说明](HUBU.md)
+**0.7.0　秋色双园**　[复制 AI 下载启动提示词](#让-ai-下载并启动游戏)　·　[任务指南与自测清单](docs/hubu/semester/README.md)　·　[26 秒实机短片](docs/hubu/park/walk.mp4)　·　[18 站环校路线](docs/hubu/park/route.html)　·　[19 个机位对照](docs/hubu/park/index.html)　·　[模型与验收说明](HUBU.md)
 
 在首页选择 **开始漫游**。第一次进入时，Kai 站在图书馆前的校训石旁。转动鼠标看看树梢，沿铺装步道穿过双园，或按 **M** 用湖北大学平面图选地点。全部地点都在同一张 `hubu_L_v019_park.blend` 校园中。
 
@@ -14,7 +14,7 @@
 
 ## 校园骑行与新同学
 
-[打开骑行版 Windows 游戏](build/ride-windows/HUBU-Explore.exe) · [碰撞和人物反应实机短片](build/contact-qa/campus-contacts.mp4) · [自测清单和实机画面](docs/hubu/mobility/README.md)
+[下载并启动游戏](#让-ai-下载并启动游戏) · [碰撞和人物反应实机短片](build/contact-qa/campus-contacts.mp4) · [自测清单和实机画面](docs/hubu/mobility/README.md)
 
 选择「开始漫游」，在校训石附近转动镜头。靠近小禾按 **E** 闲聊或问路，路过的学生不会触发菜单。按 **M → 6 → Enter** 到求索广场，走到车侧面向车辆，出现提示后按 **F** 上车。**W** 前进，**S** 减速后倒推，**A / D** 转向，**空格** 刹车，鼠标环视。再按 **F** 会先刹停，再自动下车。撞倒后等角色起身，走到车架未倒向的一侧，面向原车按 **F** 扶起。
 
@@ -22,7 +22,7 @@
 
 ## 打开游戏
 
-- **Windows**　双击 `build/semester-windows/HUBU-Explore.exe` 打开新学期版。骑行版仍保留在 `build/ride-windows/`。
+- **Windows**　[复制下方提示词](#让-ai-下载并启动游戏)交给 Agent 自动下载并启动。已有玩家版的可以直接双击游戏 EXE。
 - **Godot**　用 Godot 4.8 标准版导入 [project.godot](project.godot)，首次导入结束后按 F5。主场景为 [hubu.tscn](scenes/maps/hubu.tscn)，常规编辑无需 Blender。参见[开发说明](DEVELOPMENT.md)。
 - **首页**　鼠标或 ↑ ↓、W S 选菜单，Enter 确认，← → 切换六处实景。右上角音符开关配乐。按 V 可以直接进入三号场 3V3。
 - **设置**　Esc 打开暂停菜单。可调画质、显示模式、分辨率、垂直同步、帧率上限、声音、鼠标灵敏度和 Y 轴方向。点击「应用设置」后保存。确认返回首页会结束本次漫游，重置位置、收集和移门。
@@ -76,18 +76,17 @@ Kai 沿用之前调小的身材与 4.80 米跟随距离。冲刺时视野角从 
 
 [操作和比赛规则](docs/basketball/README.md)　·　[比赛录像](docs/basketball/3v3.mp4)　·　[六种出手](docs/basketball/actions.mp4)　·　[动作来源与许可](docs/basketball/MOCAP.md)　·　[比赛测试](docs/basketball/QA.md)
 
-## 用 AI 发布 Windows 版到 GitHub Releases
+## 让 AI 下载并启动游戏
 
-在 Windows 上用 Codex 等能运行终端命令的 AI 打开项目根目录，复制下面整段即可。版本号会自动读取。**发送这段话即授权 AI 为已推送的 main 提交创建标签并发布 Release。** 如果只想试跑，把最后一步替换成「只生成本地文件和发布说明，不创建标签，不上传，不发布」。
+在 Windows x64 电脑上，把下面整段复制给能联网、下载文件和运行程序的 Agent。无需提前打开项目目录。首次从源码运行时需要下载并导入校园模型，请耐心等待。
 
 ```text
-请直接执行以下步骤，为当前仓库发布 Windows x64 玩家版。遵守 AGENTS.md，保留我的本地修改，不自动提交或推送分支。
+请在我这台 Windows x64 电脑上下载并启动《湖北大学·武昌校区漫游》，直接执行，直到看到游戏主菜单。仓库是 https://github.com/shihao-lao/Campus-Obstacle-Course 。
 
-1. 读取 project.godot 的 config/version 作为 X.Y.Z，核对 export_presets.cfg 的文件版本和产品版本均为 X.Y.Z.0。检查 origin、GitHub 登录状态和发布权限，确认远端没有同名标签或 Release（含草稿）。记录当前提交 SHA。若有未提交或未跟踪的项目文件，或 HEAD 与远端 main 不一致，可以继续本地构建，但不要发布，告诉我需要先处理哪些差异。
-2. 检查 Godot 4.8 标准版和匹配的 Windows 导出模板。在项目根目录用 PowerShell 执行以下命令，若引擎位置不同就使用实际路径。
-   .\tests\check_windows.ps1 -Godot ".\build\toolchain\engine\Godot_v4.8-stable_win64_console.exe" -Render
-3. 只有脚本成功、测试通过且确认本次生成了新 EXE，才把 build/ride-windows/HUBU-Explore.exe 复制到新的发布目录，命名为 HUBU-Explore-vX.Y.Z-Windows-x64.exe。生成配套的 SHA256SUMS.txt。不要复用旧包或上传可编辑工程 ZIP。根据实际提交和测试结果写中文更新说明，附下载、启动方法和已知问题。
-4. 发布前再次确认工作区干净、HEAD 和远端 main 仍指向记录的 SHA。检查待发布提交、附件及说明中的敏感信息、素材分发许可和仓库可见性。若检查不完整、存在风险或前面任何条件未满足，停止发布并说明原因，不输出密钥。全部通过后，用 GitHub CLI 或 GitHub 工具在该 SHA 上创建 vX.Y.Z 标签和 Release 草稿，上传 EXE 和 SHA256SUMS.txt，核对附件名称、大小和校验值后发布。不要覆盖已有版本。最后返回 Release 链接、玩家下载链接、提交 SHA、SHA-256 和测试摘要。
+1. 使用当前用户的 %LOCALAPPDATA%\HUBU-Explore 目录，按版本分别存放。已有同一版本且校验通过就复用，游戏已运行就切到现有窗口。不要覆盖我的文件，也不要修改或推送仓库。
+2. 先查 https://api.github.com/repos/shihao-lao/Campus-Obstacle-Course/releases/latest 。如果有正式版，下载该版本附件中的 HUBU-Explore-vX.Y.Z-Windows-x64.exe 和 SHA256SUMS.txt，版本号取实际标签。用 PowerShell 的 Get-FileHash -Algorithm SHA256 核对对应文件的校验值，一致后直接启动 EXE。校验失败就停止并告知我。
+3. 如果公开仓库的 latest 接口返回 404，或正式版没有 Windows 玩家包，直接从源码运行。优先用 git clone --depth 1 --branch main https://github.com/shihao-lao/Campus-Obstacle-Course.git "<新目录>" 下载，记录提交号。没有 Git 时，下载 https://github.com/shihao-lao/Campus-Obstacle-Course/archive/refs/heads/main.zip 并解压。以包含 project.godot 的目录为项目目录。
+4. 源码运行使用 Godot 4.8 标准版。优先复用本机匹配的引擎，否则从 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip 下载便携版。核对 ZIP 的 SHA-256 为 a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001 后解压。先用引擎执行 --headless --path "<项目目录>" --import，等待资源导入成功，再用同一引擎执行 --path "<项目目录>" 启动游戏窗口。无需安装导出模板或打开编辑器。
+5. 下载大文件时允许重定向并留足时间。如果引擎直链超时且本机已配置 GitHub CLI，可在新目录执行 gh release download 4.8-stable -R godotengine/godot-builds -p "Godot_v4.8-stable_win64.exe.zip"，仍须核对上述摘要。不要从第三方镜像下载或关闭系统防护。
+6. 确认游戏窗口出现且进程稳定运行，能查看屏幕时确认显示“开始漫游”。保持游戏打开，告诉我版本或提交号、保存位置和下次启动方法。如果系统拦截或启动失败，保留安全设置，说明具体原因和已完成的步骤。
 ```
-
-构建细节见[开发说明](DEVELOPMENT.md#windows-构建和测试)和[Windows 测试脚本](tests/check_windows.ps1)。如需另外提供可编辑工程，先确认原始素材允许再分发，再用[打包脚本](tools/hubu/package_windows.py)生成新 ZIP。
