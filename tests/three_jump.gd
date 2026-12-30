@@ -81,20 +81,25 @@ func run() -> void:
     await frames(70)
     check(player.is_on_floor() and m.state!=&"air","explorer settles after exit")
     await arrive(2)
-    tap(KEY_B)
     var court = player.actions.court
     for side in [-1.,1.]:
-        player.position = court.to_global(Vector3(1.07*side,.035,8.45*side))
-        var aim: Vector3 = player.position-court.to_global(court.rim(side))
-        player.yaw = atan2(aim.x,aim.z)
-        await frames(8)
-        court.main.take(court.PLAYER)
+        # Enter from each half. In the shared match camera, W always
+        # attacks the hoop, even with the court rotated through 180 degrees.
+        player.relocate(court.to_global(Vector3(.45,.08,6.*side)),0.)
+        await frames(18)
+        tap(KEY_B)
+        await frames(4)
+        check(court.playing and view.camera.current and sim.phase==sim.Phase.LIVE,"training entry")
+        check(view.to_global(sim.Ball.RIM).distance_to(court.to_global(court.rim(side)))<.01,"right basket")
+        var p = sim.roster[0]
+        p.pos = Vector2(1.07*side,8.45)
+        sim.ball.position = sim.world(p.pos,1.)
         key(KEY_W,true)
         await frames(18)
         key(KEY_W,false)
-        var start: Vector3 = player.position
+        var start: Vector2 = p.pos
         key(KEY_SPACE,true)
-        check(court.charging and court.trainee.shot.kind==&"layup","driving finish in practice")
+        check(p.move==&"shoot" and p.shot.kind==&"layup" and p.hand==side,"driving finish in practice")
         if side<0.: key(KEY_SPACE,false)
         var peak := 0.
         var release := -1
@@ -102,15 +107,15 @@ func run() -> void:
         for frame in 78:
             if frame==33 and side>0.: key(KEY_SPACE,false)
             await physics_frame
-            if court.main.owner_id!=court.PLAYER and release<0: release = frame
-            peak = maxf(peak,player.position.y-start.y)
-            if not player.is_on_floor():
-                drift = maxf(drift,(player.position-start).slide(Vector3.UP).length())
+            if sim.ball.owner_id!=0 and release<0: release = frame
+            peak = maxf(peak,p.height)
+            if p.height>0.: drift = maxf(drift,p.pos.distance_to(start))
         print("Practice layup ",side," peak=",peak," travel=",drift," release=",release)
         check(peak>.43 and peak<.51 and drift>1.2,"practice arc and drive")
-        check(release>=19 and release<=34,"release after takeoff")
-        check(player.is_on_floor() and not court.charging,"practice landing")
-    tap(KEY_B)
+        check(abs(release-(21 if side<0. else 33))<=2,"release after takeoff")
+        check(p.height==0. and p.move==&"idle","practice landing")
+        tap(KEY_B)
+        check(not view.active and player.is_on_floor() and player.camera.current,"restore after training")
     print("JUMP ",checks," checks failed=",failures)
     quit(int(failures>0))
 

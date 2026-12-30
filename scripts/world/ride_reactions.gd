@@ -73,9 +73,26 @@ func react(rides, actor, travel: Vector3, force: float, early: bool, riding: boo
     event.begin(rides,actor,travel,force,early,riding)
     if event.knocked_down and actor.get_parent()==rides.get_parent().court:
         rides.get_parent().court.drop_ball(actor,travel,force)
-    if not early: person_hits += 1
+    if not early:
+        person_hits += 1
+        rides.get_parent().voices.struck(actor,force,riding,event.knocked_down)
     if riding and not early:
         rides.notify("同学摔倒了，请慢行" if event.knocked_down else "注意行人，请减速")
+
+# The sidestep owns the rig until both feet settle. A conversation can
+# interrupt the wait or return walk, but never a fall or the stand-up pose.
+func ready_to_talk(actor: Node3D) -> bool:
+    var event = startled.get(actor)
+    if not event: return true
+    if event.time<(event.hold if event.knocked_down else event.duration): return false
+    finish_response(actor,event)
+    return true
+
+func finish_response(actor: Node3D, event: Response) -> void:
+    if not event.walking and actor.global_position.distance_to(event.origin)>.035:
+        returning[actor] = event
+    event.release(actor)
+    startled.erase(actor)
 
 func anticipate(rides, actor, travel: Vector3, speed: float, riding: bool) -> void:
     if speed<Config.FOOT_BRACE or startled.has(actor): return
@@ -173,7 +190,7 @@ func update(rides, dt: float) -> void:
             if absf(actor.global_position.y-at.y)<.82:
                 anticipate(rides,actor,travel,absf(rides.speed),true)
     for actor in returning.keys():
-        if at.distance_squared_to(actor.global_position)<8. or actions.people.speaker or actions.sports.active(): continue
+        if at.distance_squared_to(actor.global_position)<8. or actions.people.speaker or actions.sports.active() or actor==actions.voices.speaker: continue
         var event = returning[actor]
         event.time += dt
         if event.time<Config.NPC_COOLDOWN+.43: continue
@@ -189,11 +206,7 @@ func update(rides, dt: float) -> void:
             startled[actor] = event
     for actor in startled.keys():
         var event = startled[actor]
-        if event.update(rides,actor,dt):
-            if not event.walking and actor.global_position.distance_to(event.origin)>.035:
-                returning[actor] = event
-            event.release(actor)
-            startled.erase(actor)
+        if event.update(rides,actor,dt): finish_response(actor,event)
 
 func reset() -> void:
     for actor in startled: startled[actor].release(actor,true)

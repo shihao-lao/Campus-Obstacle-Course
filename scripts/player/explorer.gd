@@ -43,6 +43,10 @@ var invert_y := false
 var crouching := false
 var camera_drop := 0.
 var riding_blend := 0.
+var chat_blend := 0.
+var chat_angle := 0.
+var chat_offset := Vector3.ZERO
+var chat_subject: Node3D
 var standing_height: float
 const LOW_HEIGHT := 1.30
 var clearance := PhysicsShapeQueryParameters3D.new()
@@ -96,6 +100,10 @@ func relocate(to: Vector3, facing: float, tilt := -0.157) -> void:
     set_crouch(false)
     camera_drop = 0.
     riding_blend = 0.
+    chat_blend = 0.
+    chat_subject = null
+    chat_offset = Vector3.ZERO
+    chat_angle = 0.
     pitch = tilt
     arm = camera_distance
     capture_height = position.y
@@ -150,6 +158,9 @@ func _unhandled_input(event: InputEvent) -> void:
                 if actions: actions.requested=true
             KEY_SPACE: jump_queued = true
             KEY_G, KEY_T:
+                if code==KEY_T and actions and actions.voices.can_apologize(actions.talk_target):
+                    actions.voices.apologize(actions.talk_target)
+                    return
                 if is_on_floor() and speed<.14 and not crouching:
                     model.motion.gesture(&"dance" if code==KEY_G else &"talk")
                 else:
@@ -184,12 +195,10 @@ func _physics_process(dt: float) -> void:
                        float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
         sprint = Input.is_key_pressed(KEY_SHIFT)
         turn_input = float(Input.is_physical_key_pressed(KEY_LEFT))-float(Input.is_physical_key_pressed(KEY_RIGHT))
-    var playing: bool = actions and actions.court.playing
-    var want_low := not playing and moving and Input.is_key_pressed(KEY_CTRL) and is_on_floor() and not jump_queued
+    var want_low := moving and Input.is_key_pressed(KEY_CTRL) and is_on_floor() and not jump_queued
     if want_low: set_crouch(true)
     elif crouching and can_stand(): set_crouch(false)
     travel(wish, sprint, jump_queued and not crouching, dt)
-    if playing: actions.court.after_travel(dt)
     jump_queued = false
     follow(dt)
 
@@ -202,7 +211,7 @@ func travel(axes: Vector2, sprint: bool, jump: bool, dt: float) -> void:
     remaining_jump = 0.13 if jump else maxf(0., remaining_jump-dt)
     # Load the legs with both feet planted, then apply the impulse once.
     # Preserve the late-ledge grace period and buffered landing input.
-    if crouching or not moving or (actions and (actions.sports.active() or actions.court.playing)):
+    if crouching or not moving or (actions and actions.sports.active()):
         load_time = 0.
         remaining_jump = 0.
     if grace>0. and remaining_jump>0. and load_time<=0.:
@@ -224,14 +233,8 @@ func travel(axes: Vector2, sprint: bool, jump: bool, dt: float) -> void:
         grace = 0.
     else:
         var gravity := 20.8
-        if actions and actions.court.playing: gravity = actions.court.shot_gravity(gravity)
         velocity.y = maxf(velocity.y-gravity*dt,-46.0)
     var pace := run_speed if sprint else walk_speed
-    var playing: bool = actions and actions.court.playing
-    if playing and not stamina.exhausted:
-        pace = run_speed if sprint else Pace.PRACTICE_DRIBBLE
-        if Input.is_physical_key_pressed(KEY_X):
-            pace = Pace.PRACTICE_RUN if sprint else Pace.PRACTICE_WALK
     if aim and (axes.y>0. or absf(axes.x)>.001):
         pace=minf(pace,Pace.BACK_AIM if axes.y>0. else Pace.SIDE_AIM)
     if crouching: pace = crouch_speed
@@ -245,11 +248,7 @@ func travel(axes: Vector2, sprint: bool, jump: bool, dt: float) -> void:
     elif horizontal.length_squared()>pace*pace: accel=Pace.DECEL
     elif axes.length_squared()>0. and pace<2.: accel=Pace.WALK_ACCEL
     if not ground: accel=Pace.AIR_ACCEL
-    if actions and actions.court.playing:
-        wish = actions.court.shot_step(wish,horizontal)
     horizontal=horizontal.move_toward(wish,accel*dt)
-    if actions and actions.court.playing:
-        horizontal = actions.court.guard_space(horizontal,dt)
     var free_walk: bool = moving and (not actions or actions.free_walk())
     if free_walk: horizontal = contacts.prepare(self,horizontal,dt)
     elif contacts.cooldown>0. or contacts.camera_dip>0.:
@@ -272,7 +271,7 @@ func travel(axes: Vector2, sprint: bool, jump: bool, dt: float) -> void:
         var travelling := actual>.10 and not axes.is_zero_approx()
         var shooting: bool = actions and actions.sports.phase==actions.sports.Phase.SHOOT
         var carrying: bool = actions and actions.semester.carrying()
-        stamina.travel(dt,travelling,sprint,actions and actions.sports.racing(),playing or shooting,carrying)
+        stamina.travel(dt,travelling,sprint,actions and actions.sports.racing(),shooting,carrying)
     if is_finite(face_override):
         target_yaw=face_override
     elif aim:
@@ -342,10 +341,32 @@ func step_over(motion: Vector3) -> void:
         position.y+=minf(rise+.003,motion.length()*1.3+.018)
 
 
+func frame_conversation(dt: float) -> void:
+    var subject: Node3D
+    if actions:
+        if actions.people.speaker: subject = actions.people.speaker.actor
+        elif actions.sports.phase==actions.sports.Phase.MENU:
+            subject = actions.sports.students[actions.sports.venue]
+    if subject:
+        var offset := subject.global_position-global_position
+        if subject!=chat_subject:
+            # Choose the nearer side once per conversation. A head-on view
+            # would hide the speaker behind the player's shoulders.
+            var toward := atan2(-offset.x,-offset.z)
+            var side := angle_difference(toward,yaw)
+            var aim_side := clampf(absf(side),1.05,2.07)*(-1. if side<-.09 else 1.)
+            chat_angle = aim_side-side
+        chat_offset = offset*.49
+    chat_subject = subject
+    chat_blend = lerpf(chat_blend,1. if subject else 0.,1.-exp(-dt*8.))
+    if not subject and chat_blend<.001: chat_blend = 0.
+
 func follow(dt: float) -> void:
     # Orbit stays immediate. Smooth the pivot separately so a kerb, turn
     # or landing cannot transmit a one-frame translation to the lens.
-    var axis := Basis.from_euler(Vector3(pitch,yaw,0.))
+    frame_conversation(dt)
+    var blend := smoothstep(0.,1.,chat_blend)
+    var axis := Basis.from_euler(Vector3(lerpf(pitch,-.09,blend),yaw+chat_angle*blend,0.))
     var point := Vector2(position.x,position.z)
     var rate := 26. if is_on_floor() else 21.
     look_anchor=look_anchor.lerp(point,1.-exp(-rate*dt))
@@ -355,12 +376,12 @@ func follow(dt: float) -> void:
     focus_blend=lerpf(focus_blend,1. if aim else 0.,1.-exp(-dt*16.))
     # Widen the chase view above the base pace. Filter changes in speed
     # before the wall sweep so braking never snaps the camera forward.
-    var base_pace := Pace.PRACTICE_DRIBBLE if actions and actions.court.playing else walk_speed
-    var rush:=smoothstep(base_pace,run_speed,speed)
+    var rush:=smoothstep(walk_speed,run_speed,speed)
     sprint_blend=lerpf(sprint_blend,rush,1.-exp(-dt*7.5))
     riding_blend=lerpf(riding_blend,1. if actions and actions.rides.current else 0.,1.-exp(-dt*6.))
     var framing:=lerpf(CAMERA_PIVOT+.065*sprint_blend,1.24,focus_blend)+.31*riding_blend
     var pivot:=Vector3(look_anchor.x,capture_height+framing-camera_drop-contacts.camera_dip,look_anchor.y)
+    if blend>0.: pivot += (chat_offset-Vector3.UP*.13)*blend
     if actions and actions.rides.current:
         var rides = actions.rides
         pivot.y += rides.camera_kick
@@ -369,6 +390,9 @@ func follow(dt: float) -> void:
     var reach:=lerpf(camera_distance+pullback,minf(2.07,camera_distance),focus_blend)
     reach+=1.46*riding_blend
     var shift:=lerpf(SHOULDER,.47,focus_blend)*(1.-riding_blend)
+    if blend>0.:
+        reach = lerpf(reach,clampf(2.36+chat_offset.length()*.76,2.45,3.85),blend)
+        shift *= 1.-blend
     var ideal:=axis.z*reach+axis.x*shift
 
     # Sweep the near-plane volume including the lateral shoulder offset.
@@ -387,7 +411,7 @@ func follow(dt: float) -> void:
     arm=minf(limit,lerpf(arm,limit,1.-exp(-dt*12.5)))
     camera.global_position=pivot+ideal.normalized()*arm
     camera.global_basis=axis
-    var wide:=NORMAL_FOV+4.0*sprint_blend
+    var wide:=lerpf(NORMAL_FOV+4.0*sprint_blend,51.,blend)
     camera.fov=lerpf(camera.fov,lerpf(wide,46.,focus_blend),1.-exp(-dt*8.5))
     # Hide only when the lens is inside the player's shoulder.
     model.visible=arm>.49

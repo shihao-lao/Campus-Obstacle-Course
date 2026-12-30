@@ -51,6 +51,7 @@ func pick_pass(game, p, aim: Vector2) -> int:
     return result
 
 func decide(game, p) -> Vector2:
+    if game.mode==game.Mode.PRACTICE: return practice_support(game,p)
     var level: int = game.rules.level(p.team)
     var handler: int = game.ball.owner_id
     var at: Vector2 = game.flat(game.ball.position)
@@ -74,6 +75,28 @@ func decide(game, p) -> Vector2:
     elif p.task==&"screen" and delta.length()<.29: return Vector2.ZERO
     if p.task==&"space" and delta.length()<.34: return Vector2.ZERO
     return (delta*4.45).limit_length(speed*HUSTLE[level])
+
+# Keep both passing options on the wings. Leave the lane clear for a
+# finish and send one teammate after a miss if the user stays outside.
+func practice_support(game, p) -> Vector2:
+    var ball = game.ball
+    if ball.owner_id==p.id:
+        if game.call>0. and p.can_act():
+            game.pass_to(p,game.controlled)
+            game.call = 0.
+        return Vector2.ZERO
+    if ball.receiver==p.id:
+        p.task = &"catch"
+    elif ball.owner_id<0 and ball.state!=game.Ball.State.PASS:
+        var at: Vector2 = game.flat(ball.position)
+        if ball.state==game.Ball.State.FLIGHT and ball.velocity.y>0.: return Vector2.ZERO
+        if nearest(game,at,0,game.controlled)!=p.id: return Vector2.ZERO
+        p.task = &"board"
+        p.target = game.rules.clamp_player(at)
+    else:
+        p.task = &"space"
+        p.target = game.SPOTS[p.role]
+    return ((p.target-p.pos)*4.45).limit_length(5.2)
 
 func open_spot(game, p, handler: int) -> Vector2:
     var best := -INF

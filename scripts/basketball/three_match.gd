@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal practice_shot
+
 const Ball = preload("res://scripts/world/basketball.gd")
 const Rules = preload("res://scripts/basketball/rules.gd")
 const Hooper = preload("res://scripts/basketball/hooper.gd")
@@ -9,6 +11,10 @@ const RIM := Vector2(0.,Ball.RIM.z)
 const TOP := Vector2(0.,4.38)
 const SPOTS := [TOP,Vector2(5.48,6.36),Vector2(-5.45,7.6)]
 enum Phase { READY, CHECK, LIVE, DEAD, FINAL }
+enum Mode { MATCH, PRACTICE, SCRIMMAGE }
+var mode := Mode.MATCH
+var training: bool:
+    get: return mode!=Mode.MATCH
 var phase := Phase.READY
 var rules := Rules.new()
 var team_ai := Tactics.new()
@@ -59,7 +65,6 @@ var sprint := false
 func _init(game_ball: Ball) -> void:
     ball = game_ball
     rng.randomize()
-    for i in 6: roster.append(Hooper.new(i))
     reset()
 
 static func world(p: Vector2, y := 0.) -> Vector3:
@@ -74,6 +79,12 @@ func reset() -> void:
     controlled = 0
     elapsed = 0.
     pending = 0
+    quick_release = false
+    move_input = Vector2.ZERO
+    check_tossed = false
+    check_arrived = false
+    touches = 0
+    points_this_play = 0
     live_shot = false
     tipped = false
     last_pass = -1
@@ -91,7 +102,10 @@ func reset() -> void:
     attack = 0
     clock = rules.clock
     clearing = false
-    for i in 6:
+    # In open practice there are no hidden defenders to collide with,
+    # intercept passes or affect shot timing.
+    roster.resize(3 if mode==Mode.PRACTICE else 6)
+    for i in roster.size():
         var p := Hooper.new(i)
         roster[i] = p
         p.pos = formation(p,0)
@@ -102,6 +116,10 @@ func reset() -> void:
     ball.last_thrower = -1
     ball.scored = false
     ball.position = world(TOP+Vector2(.32,.3),.94)
+    if training:
+        phase = Phase.LIVE
+        possession = 1
+        claim(0,"check")
 
 func formation(p: Hooper, starting: int) -> Vector2:
     var base: Vector2 = SPOTS[posmod(p.role-starting,3)]
@@ -188,13 +206,29 @@ func return_to_arc(dt: float) -> void:
 
 func dead(next_team: int, text: String, delay := 1.14) -> void:
     phase = Phase.DEAD
-    left = delay
-    check_id = next_team*3
+    left = .58 if mode==Mode.PRACTICE else delay
+    check_id = controlled if mode==Mode.PRACTICE else next_team*3
+    check_tossed = false
     announce(text,delay+.27)
     for p in roster:
         p.target = p.pos
         p.task = &"reset"
         if p.move==&"shoot": p.released = true
+
+# A made basket or an out returns to the trainee at their shooting spot.
+# Keep the ball visible in flight and use the same catch as the check pass.
+func practice_return() -> void:
+    var receiver := roster[check_id]
+    if not check_tossed:
+        check_tossed = true
+        live_shot = false
+        ball.points = 0
+        var seconds := clampf(flat(ball.position).distance_to(receiver.pos)/12.,.30,1.12)
+        ball.launch(world(receiver.pos+receiver.face*.24,1.1),seconds,check_id)
+    elif ball.flight<=.02:
+        claim(check_id,"return")
+        phase = Phase.LIVE
+        pending = 0
 
 func claim(id: int, reason: String) -> void:
     var p := roster[id]
@@ -275,6 +309,9 @@ func key(code: int, down: bool) -> void:
             switch_control(code-KEY_1 if number else -1)
         return
     if code==KEY_R and attack==0 and ball.owner_id==controlled:
+        if mode==Mode.PRACTICE:
+            hint("T 开启对抗后可呼叫掩护")
+            return
         help_from = 2 if controlled!=2 else 1
         queued_screen = 2.45
         roster[help_from].cut = 0.
@@ -340,6 +377,7 @@ func wind_up(p: Hooper) -> void:
     p.gather_from = ball.position-world(p.pos)
     p.shot = Shots.select(p,RIM,rules,pressure(p))
     p.start(&"shoot",p.shot.load+p.shot.air+.235)
+    if training and p.id==controlled: practice_shot.emit()
     if p.shot.kind==&"layup":
         p.hand = 1. if p.pos.x>0. else -1.
         p.shot.label = "右手上篮" if p.hand>0. else "左手上篮"
@@ -401,7 +439,7 @@ func tick(dt: float) -> void:
     for p in roster: p.update(dt)
     if phase==Phase.DEAD:
         if ball.owner_id<0:
-            if rules.out(flat(ball.position)):
+            if rules.out(flat(ball.position)) and not check_tossed:
                 ball.velocity.x *= exp(-dt*12.)
                 ball.velocity.z *= exp(-dt*12.)
             ball.advance(dt)
@@ -409,7 +447,8 @@ func tick(dt: float) -> void:
         for p in roster: move_player(p,Vector2.ZERO,dt)
         separate()
         if left<=0.:
-            if rules.result(score,elapsed): phase = Phase.FINAL
+            if mode==Mode.PRACTICE: practice_return()
+            elif not training and rules.result(score,elapsed): phase = Phase.FINAL
             else: check_ball(roster[check_id].team,0)
         return
     if phase==Phase.CHECK:
@@ -448,14 +487,15 @@ func tick(dt: float) -> void:
     elapsed += dt
     assist_left -= dt
     call -= dt
-    clock = maxf(0.,clock-dt)
-    if rules.max_seconds>0. and elapsed>=rules.max_seconds and score[0]!=score[1] and not live_shot:
-        dead(1-attack,"比赛时间到")
-        return
-    if clock<=0. and not live_shot:
-        count("violations")
-        dead(1-attack,"进攻超时")
-        return
+    if not training:
+        clock = maxf(0.,clock-dt)
+        if rules.max_seconds>0. and elapsed>=rules.max_seconds and score[0]!=score[1] and not live_shot:
+            dead(1-attack,"比赛时间到")
+            return
+        if clock<=0. and not live_shot:
+            count("violations")
+            dead(1-attack,"进攻超时")
+            return
     if clearing and ball.owner_id>=0 and rules.long_range(roster[ball.owner_id].pos,RIM):
         clearing = false
         announce("已清球  ·  可以进攻")
@@ -518,9 +558,9 @@ func move_player(p: Hooper, desired: Vector2, dt: float) -> void:
 # harder to dislodge than a moving player, but never warps either participant.
 func separate() -> void:
     for iteration in 3:
-        for i in 6:
+        for i in roster.size():
             var a := roster[i]
-            for j in range(i+1,6):
+            for j in range(i+1,roster.size()):
                 var b := roster[j]
                 var diff := a.pos-b.pos
                 if diff.length_squared()>=.625*.625: continue
@@ -671,13 +711,13 @@ func airborne(dt: float) -> void:
     if ball.impact_speed>1.4: dribble_hit = minf(ball.impact_speed/5.,1.)
     var at := flat(ball.position)
     if try_deflection(at): return
-    if live_shot and rules.reset_requires_rim and clock<=0. and not ball.touched_rim and (tipped or ball.state==Ball.State.LOOSE or (ball.position.y<Ball.RIM.y-.36 and ball.velocity.y<0.)):
+    if not training and live_shot and rules.reset_requires_rim and clock<=0. and not ball.touched_rim and (tipped or ball.state==Ball.State.LOOSE or (ball.position.y<Ball.RIM.y-.36 and ball.velocity.y<0.)):
         count("violations")
         dead(1-attack,"进攻超时  ·  未碰篮圈")
         return
     if rules.out(at):
         count("outs")
-        dead(1-roster[last_touch].team,"出界  ·  交换球权")
+        dead(1-roster[last_touch].team,"出界  ·  重新传球" if mode==Mode.PRACTICE else "出界  ·  交换球权")
         return
     if ball.state==Ball.State.PASS and ball.flight<=.08:
         var mate := roster[ball.receiver]

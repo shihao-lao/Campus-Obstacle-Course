@@ -74,14 +74,17 @@ func _ready() -> void:
 
 func on_focus(value: bool) -> void:
     focused = value
-    if not focused: $CampusActions.court.charging = false
+    if not focused: $CampusActions.court.league.interrupt_practice()
     player.aim = false
     sync_controls()
 
 
 func sync_controls() -> void:
     player.frozen = page != Page.WALK or switching or not focused
-    $CampusActions.requested = false
+    $CampusActions.clear_interaction()
+    $CampusActions.voices.stream_paused = player.frozen
+    if $CampusActions.court.league.active or page==Page.HOME:
+        $CampusActions.voices.quiet()
     $CampusActions.rides.requested = false
     sound.ride.pause(player.frozen)
     player.jump_queued = false
@@ -372,6 +375,7 @@ func _input(event: InputEvent) -> void:
 
 
 func close_game() -> void:
+    $CampusActions.voices.quiet()
     if not sound.silent:
         switching=true
         sound.stop_all()

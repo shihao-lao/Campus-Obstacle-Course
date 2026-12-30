@@ -200,6 +200,41 @@ func boundaries() -> void:
     ball.velocity = Vector3.UP*8.
     expect(not ball.advance(.05),"no upward basket")
 
+# Same clear lane and same controls, including the last planted foot. Compare
+# through the release frame, before the independently sampled shot can drift.
+func finish_trace(mode: Match.Mode, side: float, release: int) -> Array:
+    g.mode = mode
+    g.reset()
+    g.phase = Match.Phase.LIVE
+    if not g.training: g.claim(0,"check")
+    for other in g.roster:
+        if other.team==1: other.pos.y = 1.
+    var p := g.roster[0]
+    p.pos = Vector2(side*1.05,9.49)
+    p.face = (g.RIM-p.pos).normalized()
+    p.velocity = Vector2(0.,4.3)
+    p.speed = p.velocity.length()
+    ball.position = g.world(p.pos+p.face*.28,.82)
+    g.key(KEY_SPACE,true)
+    expect(p.shot.kind==&"layup" and p.hand==side,"pick outside hand")
+    var trace := []
+    for frame in 54:
+        if frame==release: g.key(KEY_SPACE,false)
+        g.tick(1./60.)
+        trace.append([p.pos,p.velocity,p.height,p.vertical,p.windup,p.shot.plant,ball.position])
+        if p.released: break
+    expect(p.released and p.height>0. and g.last_shot.pressure==0.,"release in clear lane")
+    return trace
+
+func practice_parity() -> void:
+    for sign_x in [-1.,1.]:
+        for release in [4,33,40]:
+            var match_trace := finish_trace(Match.Mode.MATCH,sign_x,release)
+            var practice_trace := finish_trace(Match.Mode.PRACTICE,sign_x,release)
+            expect(match_trace==practice_trace,"identical layup from gather through release")
+    g.mode = Match.Mode.MATCH
+    g.reset()
+
 func run() -> void:
     ball = Ball.new()
     root.add_child(ball)
@@ -209,5 +244,6 @@ func run() -> void:
     possession()
     boundaries()
     custom_rules()
+    practice_parity()
     print("RULES ",checks," checks failed=",fails)
     quit(int(fails>0))

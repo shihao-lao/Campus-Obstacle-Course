@@ -87,10 +87,6 @@ func _draw() -> void:
         SemesterPanel.stats(self,term)
         SportsPanel.draw(self,player.actions.sports)
         return
-    if player.actions and player.actions.court.playing:
-        SemesterPanel.stats(self,term)
-        draw_court(player.actions.court)
-        return
     if minimal: return
     if term and term.cast.ready_for_play:
         SemesterPanel.markers(self,term)
@@ -133,6 +129,11 @@ func _draw() -> void:
         label(Vector2(left+45,51),caption,16,Color.WHITE,true)
     var prompt: String=player.actions.prompt if player.actions else ""
     var key := "E"
+    var voices = player.actions.voices if player.actions else null
+    if voices and voices.apology:
+        prompt += "      已道歉"
+    elif voices and voices.can_apologize(player.actions.talk_target):
+        prompt += "      T  说声抱歉"
     if riding:
         prompt = rides.hint()
         key = "F" if rides.phase==rides.Phase.RIDE and rides.message_time<=0. else "·"
@@ -149,7 +150,19 @@ func _draw() -> void:
         panel(Rect2(p+Vector2(10,9),Vector2(31,30)),MINT,7)
         label(p+Vector2(25,31),key,18,INK,true,true)
         label(p+Vector2(51,31),prompt,17,Color.WHITE,true)
-    if toast_time>0.:
+    if voices and voices.caption!="" and voices.elapsed>=0.:
+        var speaker_width: float = bold.get_string_size(voices.badge,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+        var width: float = speaker_width+bold.get_string_size(voices.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+64.
+        var y := size.y-(211. if help_time>0. and not riding else 145.)
+        y += 7.*(1.-smoothstep(0.,.15,voices.elapsed))+6.*(1.-smoothstep(0.,.18,voices.remaining))
+        var start := Vector2((size.x-width)*.5,y)
+        var accent := MINT if voices.cue in ["sorry","watch"] else GOLD
+        panel(Rect2(start,Vector2(width,43)),Color("08151bee"),11,Color("ffffff28"))
+        label(start+Vector2(17,28),voices.badge,17,accent,true)
+        var div := start+Vector2(speaker_width+31.,0.)
+        draw_line(div+Vector2(0,12),div+Vector2(0,31),Color("ffffff66"),1.)
+        label(div+Vector2(14,28),voices.caption,18,Color.WHITE,true)
+    elif toast_time>0.:
         var width := regular.get_string_size(toast,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+48.
         var top := size.y-(210. if help_time>0. and not riding else 144.)
         panel(Rect2((size.x-width)*0.5,top,width,42),Color("102e29e8"),12)
@@ -159,7 +172,7 @@ func _draw() -> void:
         var width := regular.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+44
         panel(Rect2((size.x-width)*.5,size.y-94,width,68),Color("091f1adb"),12)
         label(Vector2(size.x/2.,size.y-67),text,15,PAPER,false,true)
-        label(Vector2(size.x/2.,size.y-42),"E  交互      F  骑车      Ctrl  蹲下      G  跳舞      T  交谈",14,MINT,true,true)
+        label(Vector2(size.x/2.,size.y-42),"E  交互      F  骑车      Ctrl  蹲下      G  跳舞      T  手势 / 道歉",14,MINT,true,true)
 
 func draw_menu() -> void:
     var mid := size/2.
@@ -182,29 +195,3 @@ func draw_menu() -> void:
         panel(area,pause_focus.tint(i,Color("1b433b"),MINT),10)
         label(area.get_center()+Vector2(0,6),options[i],16,Color.WHITE.lerp(INK,pause_focus.weights[i]),true,true)
     label(mid+Vector2(0,204),"E 交互   ·   按住 Shift 跑步   ·   空格跳跃   ·   F3 帧率",13,MINT,false,true)
-
-
-func draw_court(court) -> void:
-    var dark := Color("080a0ee3")
-    var mid := size.x*.5
-    var held: bool = court.main.owner_id==court.PLAYER
-    draw_rect(Rect2(26,26,270,43),Color("104581"))
-    label(Vector2(40,54),"三号场   /   自由练习",17,Color.WHITE,true)
-    label(Vector2(250,55),"%d 分" % court.score,20,GOLD,true,true)
-    draw_rect(Rect2(26,69,270,35),dark)
-    var state := "持球   ·   自动运球" if held else "无球   ·   E 要球 / 捡球"
-    if court.charging: state = court.trainee.shot.label+"   ·   看准时机松手"
-    if court.main.receiver==court.PLAYER: state = "传球中   ·   靠近落点接球"
-    label(Vector2(40,92),state,15,MINT,true)
-    if court.feedback_time>0.:
-        draw_rect(Rect2(26,105,270,38),dark)
-        label(Vector2(40,131),court.feedback,18,GOLD,true)
-    var controls := "WASD 移动     E 要球 / 捡球     B 或 Esc 离场"
-    if held:
-        controls = "WASD 运球    C 换手    Q 传球    面向篮筐按住空格，适时松手     B 或 Esc 离场"
-    var w := bold.get_string_size(controls,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+38.
-    draw_rect(Rect2(mid-w*.5,size.y-68,w,40),dark)
-    label(Vector2(mid,size.y-42),controls,16,Color.WHITE,true,true)
-    if court.charging:
-        var span: float = court.League.Game.Shots.window(court.trainee,0.)
-        court.League.Scoreboard.shot_meter(self,court.trainee,0.,span)

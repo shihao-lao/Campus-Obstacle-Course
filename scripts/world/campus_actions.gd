@@ -16,6 +16,9 @@ var court := Court.new()
 var sports := Sports.new()
 var rides := preload("res://scripts/world/campus_rides.gd").new()
 var people := preload("res://scripts/world/campus_people.gd").new()
+var voices := preload("res://scripts/world/campus_voices.gd").new()
+var talk_target: Node3D
+var waiting_for: Node3D
 var semester := preload("res://scripts/semester/semester.gd").new()
 var focus: Node3D
 var anchor := Vector3.ZERO
@@ -44,6 +47,7 @@ func _ready() -> void:
     add_child(court)
     add_child(people)
     add_child(rides)
+    add_child(voices)
     add_child(semester)
     left_arm=ArmReach.new(rig,"Left")
     ray.collision_mask=5
@@ -65,6 +69,8 @@ func _ready() -> void:
 
 func reset_session() -> void:
     cancel()
+    voices.reset()
+    for q in people.crowd: q.greet_after = 0.
     rides.reactions.reset()
     semester.reset_session()
     rides.reset_layout()
@@ -158,6 +164,8 @@ func begin() -> void:
 
 
 func cancel() -> void:
+    clear_interaction()
+    voices.quiet()
     rides.leave(true)
     semester.close()
     people.close()
@@ -176,10 +184,15 @@ func cancel() -> void:
 
 
 func free_walk() -> bool:
-    return step==Step.FREE and not rides.current and not court.playing and not people.speaker and not sports.active() and not semester.is_open()
+    return step==Step.FREE and not rides.current and not court.league.active and not people.speaker and not sports.active() and not semester.is_open()
 
-# Compare only eligible E targets. The independent F prompt still uses the
-# vehicle's existing facing, clearance and two-frame eligibility checks.
+func clear_interaction() -> void:
+    talk_target = null
+    waiting_for = null
+    requested = false
+    set_prompt("")
+
+# Compare only eligible E targets. The F prompt remains independent.
 func check_interaction() -> bool:
     choose()
     var pos: Vector3 = player.global_position
@@ -200,14 +213,31 @@ func check_interaction() -> bool:
             focus = null
         else: person = null
     var prop := semester.nearby_prop(best)
-    var interact := requested
+    talk_target = null
+    if prop=="":
+        if person: talk_target = person.actor
+        elif host>=0: talk_target = sports.students[host]
+    # A press during a sidestep waits for that student only. Keep moving
+    # normally, so stepping away before the catch-up cancels the request.
+    var interact := requested or (waiting_for!=null and waiting_for==talk_target)
+    waiting_for = null
     requested = false
+    if interact and talk_target:
+        var landing: bool = person and person.data.has("court") and court.jumps[person.data.court]>0.
+        if landing or not rides.reactions.ready_to_talk(talk_target):
+            waiting_for = talk_target
+            set_prompt("等%s站稳后交谈"%talk_target.get_meta("campus_name","同学"))
+            return false
+        clear_interaction()
+        if host>=0: voices.quiet()
     if prop!="":
         focus = null
         set_prompt(semester.prompt(prop))
-        if interact: semester.interact(prop)
+        if interact:
+            voices.quiet()
+            semester.interact(prop)
     elif person:
-        var id: String = person.data.get("semester","")
+        var id: String = person.data.get("semester","") if person.data.interactable else ""
         set_prompt(semester.prompt(id) if id!="" else "和%s交谈"%person.data.name)
         if interact:
             set_prompt("")
@@ -219,7 +249,16 @@ func check_interaction() -> bool:
             set_prompt("")
             sports.begin(host)
     else:
-        if interact: begin()
+        if interact:
+            if focus: begin()
+            elif rides.candidate: player.action_hint.emit("按 F 骑上"+rides.candidate.spec.label)
+            elif player.crouching: player.action_hint.emit("松开 Ctrl，站起来再交谈")
+            elif not player.is_on_floor(): player.action_hint.emit("落地后再交互")
+            elif cups.any(func(c):return c.visible and c.global_position.distance_to(pos)<2.35):
+                player.action_hint.emit("站到桌子前，面向咖啡杯再按 E")
+            elif doors.any(func(d):return d.global_position.distance_to(pos)<3.25):
+                player.action_hint.emit("走到移门把手前，面向门把手再按 E")
+            else: rides.explain_parking()
         return false
     return interact
 
@@ -236,34 +275,38 @@ func tick(dt: float) -> bool:
     sports.animate_students(dt)
     rides.reactions.update(rides,dt)
     court.tick(dt)
+    voices.update(dt)
     var toggle := rides.requested
     rides.requested = false
     if rides.current:
-        requested = false
+        clear_interaction()
         if toggle: rides.request_exit()
         player.stamina.ride(dt)
         rides.drive(dt)
         return true
-    if step!=Step.FREE or not player.moving or delay>0. or player.crouching or not player.is_on_floor() or court.playing or people.speaker or sports.active():
+    if step!=Step.FREE or not player.moving or delay>0. or player.crouching or not player.is_on_floor() or people.speaker or sports.active():
         rides.candidate = null
-    if court.playing: return false
     if semester.is_open() or people.speaker:
-        requested = false
+        clear_interaction()
         rides.candidate = null
         player.travel(Vector2.ZERO,false,false,dt)
         return true
     if sports.active():
-        requested=false
+        clear_interaction()
         return sports.tick(dt)
     if step==Step.FREE:
-        if player.moving and delay<=0.:
-            if not player.crouching and player.is_on_floor():
+        if player.moving and (delay<=0. or requested):
+            if delay<=0. and not player.crouching and player.is_on_floor():
                 var shown := rides.candidate
                 rides.candidate = rides.nearest()
                 if toggle and rides.candidate and rides.candidate==shown:
+                    clear_interaction()
+                    voices.quiet()
                     rides.mount(shown)
                     return true
+            if toggle: rides.explain_parking()
             if check_interaction(): return true
+        else: clear_interaction()
         requested=false
         if step==Step.FREE: return false
     elapsed+=dt

@@ -16,6 +16,7 @@ var blink_clock := 0.
 var blink_interval := 3.27
 var glance := Vector2.ZERO
 var attention := 0.
+var speaking := false
 
 func _ready() -> void:
     assert(skeleton.get_bone_count()==59)
@@ -100,7 +101,7 @@ func animate_face(dt: float) -> void:
     # MakeHuman CC0 face-poseunits, closed upper lid and raised lower lid.
     var yaw:=clampf(motion.turn_rate*.015,-.16,.16)+sin(clock*1.4)*.024
     glance=glance.lerp(Vector2(yaw,.026+.01*sin(clock*1.9)),1.-exp(-dt*16.))
-    var talking:=motion.state==&"talk"
+    var talking:=speaking or motion.state==&"talk"
     var open: float=(.018+.024*absf(sin(clock*11.))) if talking else 0.
     skeleton.set_bone_pose_rotation(jaw,Quaternion(Vector3.RIGHT,-open))
     for side in 2:

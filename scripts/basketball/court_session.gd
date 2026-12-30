@@ -16,6 +16,7 @@ var game: Game
 var camera := HalfCamera.new()
 var actors := []
 var arms := []
+var sideline_bikes: Array[MeshInstance3D] = []
 var ball := Game.Ball.new()
 var selection := 0
 var last_score := 0
@@ -31,6 +32,10 @@ func _ready() -> void:
     add_child(ball)
     add_child(camera)
     game = Game.new(ball)
+    game.practice_shot.connect(charge_practice_shot)
+
+func charge_practice_shot() -> void:
+    player.stamina.spend(player.stamina.Rules.SHOT_COST)
 
 # Amortize character instantiation while approaching the court on foot.
 func make_team(limit := 6) -> void:
@@ -59,6 +64,20 @@ func make_team(limit := 6) -> void:
         arms.append([Arm.new(actor.skeleton,"Left"),Arm.new(actor.skeleton,"Right")])
 
 func show_roam(value: bool) -> void:
+    # The half-court sim has its own collision rules. A parked bicycle in
+    # the lane should not appear to pass through the players. Leave its
+    # campus position, collider and original visibility intact on return.
+    if value:
+        for bike in sideline_bikes:
+            if is_instance_valid(bike): bike.show()
+        sideline_bikes.clear()
+    else:
+        for bike in court.actions.rides.fleet:
+            if not bike.visual or not bike.visual.visible: continue
+            var at: Vector3 = court.to_local(bike.at)
+            if absf(at.x)<court.RANGE.x and absf(at.z)<court.RANGE.y and absf(at.y)<1.:
+                sideline_bikes.append(bike.visual)
+                bike.visual.hide()
     for a in court.actors: a.visible = value
     for b in [court.main,court.practice,court.warmup]: b.visible = value
     court.actions.sports.students[0].visible = value
@@ -73,7 +92,7 @@ func show_roam(value: bool) -> void:
     court.actions.requested = false
     court.actions.set_prompt("")
 
-func enter() -> void:
+func enter(mode := Game.Mode.MATCH) -> void:
     make_team()
     court.visible = true
     active = true
@@ -81,27 +100,49 @@ func enter() -> void:
     show_roam(false)
     selection = 0
     help = false
+    game.mode = mode
+    # Rotate the whole session, including its camera, so W always drives
+    # toward the chosen rim. The simulation uses one court coordinate frame.
+    rotation.y = PI if game.training and court.location(court.PLAYER).z<-.5 else 0.
     game.auto_play = false
     game.reset()
+    for i in actors.size(): actors[i].visible = i<game.roster.size()
     last_score = 0
     prize = 0
     shoe_wait = 0.
     iron_wait = 0.
     camera_center = Vector2(0.,7.)
     camera.make_current()
-    for p in game.roster:
-        actors[p.id].position = game.world(p.pos)
-        actors[p.id].rotation.y = atan2(p.face.x,-p.face.y)
-        actors[p.id].motion.reset()
-        actors[p.id].reset_physics_interpolation()
+    for p in game.roster: pose_start(p)
     follow(1.)
-    camera.reset_physics_interpolation()
+    reset_physics_interpolation()
     cursor_changed.emit()
     hud.queue_redraw()
 
+func pose_start(p: Game.Hooper) -> void:
+    var actor = actors[p.id]
+    actor.position = game.world(p.pos)
+    actor.rotation.y = atan2(p.face.x,-p.face.y)
+    actor.motion.reset()
+
+# A key-up can be lost to the help overlay or to a different window.
+func interrupt_practice() -> void:
+    if not active or not game.training: return
+    game.pending = 0
+    game.quick_release = false
+    var p := game.roster[game.controlled]
+    if p.move!=&"shoot" or p.released: return
+    if p.height<=.001:
+        p.start(&"idle",0.)
+    elif p.timing<0.:
+        p.timing = p.age
+
 func leave() -> void:
     if not active: return
+    if game.training:
+        hud.announce("结束训练    我方 %d 分" % game.score[0])
     active = false
+    help = false
     visible = false
     show_roam(true)
     player.camera.make_current()
@@ -131,6 +172,7 @@ func play_or_restart() -> void:
         cursor_changed.emit()
 
 func show_help(value: bool) -> void:
+    if value: interrupt_practice()
     help = value
     cursor_changed.emit()
     hud.queue_redraw()
@@ -171,10 +213,16 @@ func handle(event: InputEvent) -> void:
         if code==KEY_ESCAPE and help:
             show_help(false)
             return
-        if code in [KEY_ESCAPE,KEY_V]:
+        if code==KEY_ESCAPE or code==(KEY_B if game.training else KEY_V):
             leave()
             return
-        if code==KEY_H: show_help(not help)
+        if code==KEY_H:
+            show_help(not help)
+            return
+        if help: return
+        if code==KEY_T and game.training:
+            enter(Game.Mode.SCRIMMAGE if game.mode==Game.Mode.PRACTICE else Game.Mode.PRACTICE)
+            return
         if code==KEY_F: close_up = not close_up
     if help: return
     if game.phase in [Game.Phase.FINAL,Game.Phase.READY]:
@@ -205,8 +253,12 @@ func tick(dt: float) -> void:
     var phase := game.phase
     game.tick(dt)
     if phase==Game.Phase.LIVE:
-        player.stamina.spend(player.stamina.Rules.MATCH_COST*dt)
-    if phase!=game.phase and game.phase==Game.Phase.FINAL:
+        if game.training:
+            var p := game.roster[game.controlled]
+            player.stamina.travel(dt,p.speed>.1 and not game.move_input.is_zero_approx(),game.sprint,false,true,court.actions.semester.carrying())
+        else:
+            player.stamina.spend(player.stamina.Rules.MATCH_COST*dt)
+    if not game.training and phase!=game.phase and game.phase==Game.Phase.FINAL:
         if game.score[0]>game.score[1]:
             prize = court.actions.semester.progress.sports_result("match",1.)
         cursor_changed.emit()
@@ -224,7 +276,7 @@ func sound_effects(dt: float, prev_owner: int, prev_speed: float) -> void:
         court.sound.dribble(game.roster[game.controlled].pos.distance_to(game.flat(ball.position))*.4,game.dribble_hit)
     if game.score[0]+game.score[1]!=last_score:
         last_score = game.score[0]+game.score[1]
-        court.swish(ball.position.z,absf(ball.velocity.y))
+        court.swish(court.to_local(ball.global_position).z,absf(ball.velocity.y))
         court.sound.court_hit(&"net",.94)
     if prev_owner<0 and iron_wait<=0. and game.phase!=Game.Phase.CHECK:
         if ball.rim_speed>.58:

@@ -50,16 +50,23 @@ func chime(hz: float, seconds: float) -> AudioStreamWAV:
 
 func mix(v: Dictionary) -> void:
     var master: float=v.master*.0001
-    music_level=master*v.music if v.enabled else 0.
-    wind.volume_linear=master*v.ambient
+    var background: float=master if v.enabled and v.music>0 else 0.
+    music_level=background*v.music
+    wind.volume_linear=background*v.ambient
     effects.volume_linear=master*v.fx
     music.volume_linear=music_level*fade
-    if not silent and not wind.playing: wind.play()
+    if silent or background==0. or v.ambient==0: wind.stop()
+    elif not wind.playing: wind.play()
+    sync_music()
 
 func title(active: bool) -> void:
     target=1. if active else 0.
-    if not silent and active and not music.playing: music.play()
+    sync_music()
     set_process(true)
+
+func sync_music() -> void:
+    if silent or music_level==0.: music.stop()
+    elif target>0. and not music.playing: music.play()
 
 func _process(delta: float) -> void:
     fade=move_toward(fade,target,delta/1.1)

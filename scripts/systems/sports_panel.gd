@@ -52,7 +52,7 @@ static func dialogue(hud, game, student: Dictionary, accent: Color, reward := ""
     var dark := Color("080d14e8")
     var highlight := Color("e1ff77")
     var keys: Array = game.dialogue_keys()
-    var actions := {KEY_V:"3V3  半场赛",KEY_1:"闲聊",KEY_2:student.challenge,KEY_3:"离开"}
+    var actions := {KEY_B:"自由练习",KEY_V:"3V3  半场赛",KEY_1:"闲聊",KEY_2:student.challenge,KEY_3:"离开"}
     hud.draw_rect(Rect2(pos,Vector2(309,72)),accent)
     hud.draw_rect(Rect2(pos+Vector2(0,72),Vector2(309,34)),dark)
     hud.label(pos+Vector2(15,48),student.name,30,Color.WHITE,true)

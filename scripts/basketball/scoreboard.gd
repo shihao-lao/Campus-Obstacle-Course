@@ -32,6 +32,13 @@ static func draw(h, view) -> void:
             ["E    Ctrl","进攻要球 / 防守抢断    按住贴防"],["空格","持球按住再松手    无球盖帽或争抢篮板"],
             ["上篮 / 近投","上篮亮绿时松手，近投等双环重合"],
             ["清球","抢回球权后，先带球或传球到三分线外"]]
+        if g.training:
+            keys[6] = ["T    B / Esc","切换有无防守并重新训练    退出训练"]
+            if g.mode==g.Mode.PRACTICE:
+                keys[1] = ["Tab    F","切换队员    切换镜头"]
+                keys[3] = ["E","向持球队友要球，地板球靠近自动拾取"]
+                keys[4] = ["空格","持球按住再松手    无球争抢篮板"]
+                keys[5] = ["突破上篮","冲向篮筐，约 3 米时按住空格，亮绿后松手"]
         for i in keys.size():
             h.label(pos+Vector2(28,113+33*i),keys[i][0],16,SEA,true)
             h.label(pos+Vector2(201,113+33*i),keys[i][1],16,WHITE,true)
@@ -44,22 +51,8 @@ static func draw(h, view) -> void:
         final_board(h,g,view.prize)
         return
     markers(h,view)
-    var t := Vector2(mid.x-220,21)
-    h.panel(Rect2(t,Vector2(440,63)),INK,7)
-    for team in 2:
-        var x: float = t.x+team*270
-        var color := SEA if team==0 else FIRE
-        box(h,x+8,t.y+7,154,3,color if g.attack==team else FAINT)
-        h.label(Vector2(x+20,t.y+43),TEAMS[team],19,color,true)
-        h.label(Vector2(x+121,t.y+46),str(g.score[team]),29,WHITE,true,true)
-        if g.attack==team: h.draw_circle(Vector2(x+72,t.y+36),4.,color)
-    box(h,mid.x-47,25,94,55,FAINT)
-    h.label(Vector2(mid.x,45),"进攻时间",12,SOFT,true,true)
-    var timer := "%.1f"%g.clock if g.clock<5. else "%02d"%ceili(g.clock)
-    h.label(Vector2(mid.x,72),timer,23,FIRE if g.clock<5. else LIME,true,true)
-    var caption := "先到 %d 分    /    %s" % [g.rules.target,g.rules.DIFFICULTIES[g.rules.difficulty]]
-    h.panel(Rect2(21,23,171,34),INK,5)
-    h.label(Vector2(106,46),caption,14,WHITE,true,true)
+    if g.training: practice_header(h,view,mid.x)
+    else: match_header(h,g,mid.x)
     var msg: String = ""
     if g.phase==g.Phase.CHECK: msg = "落位  ·  "+TEAMS[g.attack]+"开球"
     elif g.event_left>0.: msg = g.last_event
@@ -79,6 +72,41 @@ static func draw(h, view) -> void:
     footer(h,g)
     var p = g.roster[g.controlled]
     if p.move==&"shoot" and not p.released: meter(h,g,p)
+
+static func practice_header(h,view,x: float) -> void:
+    var g = view.game
+    var open: bool = g.mode==g.Mode.PRACTICE
+    h.panel(Rect2(21,21,188,63),INK,7)
+    h.label(Vector2(36,47),"T    加入防守并重开" if open else "T    移除防守并重开",15,SEA,true)
+    h.label(Vector2(36,71),"校园体力   %d / %d" % [ceili(view.player.stamina.value),int(view.player.stamina.Rules.MAX_STAMINA)],14,SOFT,true)
+    h.panel(Rect2(x-205,21,410,63),INK,7)
+    box(h,x-188,35,4,35,SEA)
+    h.label(Vector2(x-171,60),"自由练习" if open else "对抗练习",20,WHITE,true)
+    if open:
+        h.label(Vector2(x-20,61),"%d 分"%g.score[0],23,LIME,true,true)
+        h.label(Vector2(x+110,59),"命中   %d / %d"%[g.stats.get("goals",0),g.stats.get("shots",0)],17,WHITE,true,true)
+    else:
+        h.label(Vector2(x-36,59),TEAMS[0],17,SEA,true)
+        h.label(Vector2(x+73,61),"%d  –  %d"%g.score,22,WHITE,true,true)
+        h.label(Vector2(x+142,59),TEAMS[1],17,FIRE,true)
+
+static func match_header(h,g,center: float) -> void:
+    var t := Vector2(center-220,21)
+    h.panel(Rect2(t,Vector2(440,63)),INK,7)
+    for team in 2:
+        var x: float = t.x+team*270
+        var color := SEA if team==0 else FIRE
+        box(h,x+8,t.y+7,154,3,color if g.attack==team else FAINT)
+        h.label(Vector2(x+20,t.y+43),TEAMS[team],19,color,true)
+        h.label(Vector2(x+121,t.y+46),str(g.score[team]),29,WHITE,true,true)
+        if g.attack==team: h.draw_circle(Vector2(x+72,t.y+36),4.,color)
+    box(h,center-47,25,94,55,FAINT)
+    h.label(Vector2(center,45),"进攻时间",12,SOFT,true,true)
+    var timer := "%.1f"%g.clock if g.clock<5. else "%02d"%ceili(g.clock)
+    h.label(Vector2(center,72),timer,23,FIRE if g.clock<5. else LIME,true,true)
+    var caption := "先到 %d 分    /    %s" % [g.rules.target,g.rules.DIFFICULTIES[g.rules.difficulty]]
+    h.panel(Rect2(21,23,171,34),INK,5)
+    h.label(Vector2(106,46),caption,14,WHITE,true,true)
 
 static func lobby_origin(h) -> Vector2:
     return Vector2(44,h.size.y*.5-206.)
@@ -179,6 +207,8 @@ static func footer(h,g) -> void:
     if g.attack==0:
         text = "E 要球    空格 抢篮板    Shift 加速跑位    1/2/3 按号切人"
         if g.ball.owner_id==p.id: text = "C 换手   R 掩护   Q 传球   1/2/3 按号传   空格 按住投篮、松手出手"
+        if g.mode==g.Mode.PRACTICE and g.ball.owner_id==p.id:
+            text = "C 换手   Q 传球   1/2/3 按号传   冲向篮筐按住空格，亮绿松手"
     h.panel(Rect2(22,y,186,47),INK,6)
     h.label(Vector2(36,y+22),g.rules.NAMES[p.id]+"    /    "+("进攻" if g.attack==0 else "防守"),15,WHITE,true)
     box(h,36,y+31,156,6,FAINT)
@@ -186,7 +216,8 @@ static func footer(h,g) -> void:
     h.panel(Rect2(h.size.x/2.-263,y+7,526,37),INK,6)
     h.label(Vector2(h.size.x/2.,y+32),text,15,WHITE,true,true)
     h.panel(Rect2(h.size.x-250,y+7,228,37),INK,6)
-    h.label(Vector2(h.size.x-136,y+32),"Tab 换人   F 镜头   H 帮助   Esc 退出",13,SOFT,true,true)
+    var exit_key := "B" if g.training else "Esc"
+    h.label(Vector2(h.size.x-136,y+32),"Tab 换人   F 镜头   H 帮助   %s 退出"%exit_key,13,SOFT,true,true)
 
 # Close finishes use a shrinking ring. A layup has two foot plants and
 # a separate airborne cue. Only jump shots use a moving timing marker.

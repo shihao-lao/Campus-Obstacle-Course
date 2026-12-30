@@ -61,10 +61,18 @@ func test_people() -> void:
             await frames(4)
             check(people.speaker==null and not is_finite(player.face_override),"conversation exit")
         else:
-            check(people.nearby()==null and player.actions.prompt=="","no passerby prompt")
+            check(people.nearby()==q and player.actions.prompt.contains(q.data.name),"passerby prompt "+q.data.name)
             tap(KEY_E)
-            await frames(2)
-            check(people.speaker==null,"passerby ignored")
+            await frames(18)
+            check(people.speaker==q and not player.actions.semester.is_open(),"casual greeting without an errand")
+            if people.speaker:
+                tap(KEY_1)
+                check(people.line in people.profile.lines,"local small talk")
+                tap(KEY_2)
+                check(people.line==people.profile.tip,"directions")
+                tap(KEY_ESCAPE)
+            await frames(12)
+            check(people.speaker==null and player.actions.free_walk(),"back to roaming")
             if q.data.has("path"):
                 await frames(280)
                 if q.actor.position.distance_to(at)>.25: walks+=1

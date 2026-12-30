@@ -316,7 +316,7 @@ func detach(bike: Bike) -> void:
     bike.visual.global_transform = bike.frame()
     bike.visual.reset_physics_interpolation()
 
-func nearest() -> Bike:
+func nearest(inspect_only := false) -> Bike:
     var from: Vector3 = player.global_position
     var key := cell(from)
     var distance := Config.MOUNT_RANGE
@@ -326,11 +326,21 @@ func nearest() -> Bike:
             var bucket = bins.get(key+Vector2i(x,z))
             if bucket==null: continue
             for b: Bike in bucket:
-                if not b.rideable: continue
+                if not b.rideable and not inspect_only: continue
                 var d := from.distance_to(b.at)
-                if (-player.model.global_basis.z.normalized()).dot((b.at-from).normalized())<.18: continue
                 if d>=distance or absf(from.y-b.at.y)>.53: continue
+                var facing: float = (-player.model.global_basis.z.normalized()).dot((b.at-from).normalized())
+                # Standing alongside the saddle is a valid approach. Keep
+                # the stricter forward cone at the edge of a crowded rack.
+                if not inspect_only and facing<(-.18 if d<1.48 else .18): continue
                 if not ground.open_line(from+Vector3.UP*1.31,b.at+Vector3.UP*1.31): continue
                 distance = d
                 best = b
     return best
+
+func explain_parking() -> void:
+    var bike := nearest(true)
+    if not bike: return
+    if not bike.rideable: player.action_hint.emit("这辆车已上锁，找有 F 提示的车")
+    elif player.crouching: player.action_hint.emit("请先站起来再上车")
+    else: player.action_hint.emit("走到车侧，面向车把再按 F")

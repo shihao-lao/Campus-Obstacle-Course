@@ -43,7 +43,7 @@ func audit() -> void:
             check(roles[id].distance_to(point)<.02,"fixed home "+id)
         else:
             appearances[q.data.stop] = true
-            check(q.data.interactable==term.errands.tasks.has(id),"only providers interact")
+            check(q.data.interactable==term.errands.tasks.has(id),"only providers have an errand menu")
         check(game.Atlas.inside(Vector2(point.x,point.z)) and people.ground.can_stand(point),"clear ground "+id)
         check(people.ground.floor_at(point).distance_to(point)<.04 and point.y>-.04,"no step or water "+id)
         check(not people.occupied(point,1.1,q),"no overlap "+id)
@@ -115,4 +115,7 @@ func priority() -> void:
     await frames(6)
     tap(KEY_E)
     await frames(4)
-    check(not people.speaker and not term.is_open() and player.actions.prompt.is_empty(),"new passerby offers nothing")
+    check(people.speaker==passer and not term.is_open() and player.actions.prompt.is_empty(),"ordinary visitor chats without offering a quest")
+    if people.speaker: tap(KEY_ESCAPE)
+    await frames(12)
+    check(term.errands.tasks.size()==Rules.GIVERS and player.actions.free_walk(),"conversation does not create new tasks")

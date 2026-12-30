@@ -5,7 +5,7 @@ config/name="湖北大学 · 武昌校区漫游"
 run/main_scene="res://scenes/maps/hubu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://assets/campus.svg"
-config/version="0.7.0"
+config/version="0.8.0"
 run/max_fps=90
 
 [display]

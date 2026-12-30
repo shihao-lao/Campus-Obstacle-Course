@@ -14,8 +14,19 @@ func run():
     await boot()
     bike=rides.fleet.filter(func(x):return x.extra and x.electric)[0]
     place(bike,lane,-PI*.5)
+    await approach(lane+Vector3.BACK*1.26,-PI*.5)
+    check(rides.candidate==bike,"standing alongside a bike")
+    bike.rideable=false
+    await frames(3)
+    tap(KEY_F)
+    await frames(4)
+    check(not rides.current and not rides.candidate and game.hud.toast.contains("上锁"),"private bike explains the locked rack")
+    bike.rideable=true
     await approach(lane+Vector3.BACK*1.4,PI)
     check(rides.candidate==null,"facing away")
+    tap(KEY_F)
+    await frames(3)
+    check(not rides.current and game.hud.toast.contains("车把"),"explain approach when facing away")
     var cover:=fence(lane+Vector3.BACK*.75,Vector3(3.,2.,.045))
     await face_parked()
     check(rides.candidate==null,"occlusion")

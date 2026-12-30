@@ -73,7 +73,11 @@ func draw(ui) -> void:
             ui.draw_line(Vector2(x,c.y),Vector2(x+179,c.y),Color("54746b"),3.)
             ui.draw_line(Vector2(x,c.y),Vector2(end,c.y),ui.MINT,3.)
             ui.draw_circle(Vector2(end,c.y),5.5,ui.PAPER,true,-1,true)
-            ui.label(Vector2(1061,c.y+5),"%d%%"%n if i!=6 or draft.enabled else "静音",14,ui.MINT,true,true)
+            var value: String="%d%%"%n
+            if not draft.enabled or draft.music==0:
+                if k=="music": value="静音"
+                if k=="ambient": value="随音乐静音"
+            ui.label(Vector2(1061,c.y+5),value,14,ui.MINT,true,true)
     for i in 3: ui.button(box(11+i),["应用设置","恢复默认","返回"][i],11+i)
     ui.label(Vector2(195,570),note if note!="" else "左右键调节  ·  回车确认  ·  Esc 放弃更改",14,ui.MINT)
     ui.label(Vector2(195,594),"窗口适配桌面大小，全屏按所选分辨率渲染场景。",13,Color("b4ccc3"))

@@ -51,6 +51,36 @@ func photo(id: String) -> void:
 func home() -> bool:
     return app.page==app.Page.HOME and menu.visible and menu.screen==menu.Screen.TITLE and app.camera.current and app.player.frozen and not app.hud.visible
 
+func test_background_audio() -> void:
+    var sound=app.sound
+    check(not sound.wind.playing and is_zero_approx(sound.wind.volume_linear),"ambience off by default")
+    click(menu.home_box(7))
+    check(menu.screen==menu.Screen.SETTINGS,"shortcut")
+    click(menu.options.box(8))
+    click(menu.options.box(11))
+    key(KEY_ESCAPE)
+    check(is_equal_approx(sound.wind.volume_linear,.20),"optional ambience")
+    if rendered: check(sound.wind.playing,"ambience starts")
+    click(menu.home_box(6))
+    check(app.prefs.values.enabled==0 and not sound.music.playing and not sound.wind.playing,"music switch stops both loops")
+    check(is_zero_approx(sound.wind.volume_linear) and is_equal_approx(sound.effects.volume_linear,.48),"mute preserves effects")
+    var saved=app.Preferences.new()
+    saved.path=config
+    saved.read()
+    check(saved.values.enabled==0 and saved.values.ambient==25,"save mute without losing ambience level")
+    click(menu.home_box(6))
+    check(is_equal_approx(sound.wind.volume_linear,.20),"unmute restores ambience level")
+    if rendered: check(sound.music.playing and sound.wind.playing,"unmute restarts both loops")
+    click(menu.home_box(7))
+    var slider: Rect2=menu.options.box(6)
+    click(Rect2(slider.position,Vector2(10,10)))
+    click(menu.options.box(11))
+    check(app.prefs.values.music==0 and is_zero_approx(sound.wind.volume_linear) and not sound.wind.playing,"zero music stops ambience")
+    click(menu.options.box(12))
+    click(menu.options.box(11))
+    key(KEY_ESCAPE)
+    check(not sound.wind.playing and is_zero_approx(sound.wind.volume_linear),"reset stops ambience")
+
 func test_settings() -> void:
     click(menu.home_box(3))
     check(menu.screen==menu.Screen.SETTINGS,"settings")
@@ -96,6 +126,7 @@ func test_size() -> void:
         root.position=Vector2i(-5100,-4200)
 
 func round_trip(n: int) -> void:
+    if n==4: click(menu.home_box(6))
     if n==0:
         click(menu.home_box(1))
         key(KEY_4)
@@ -111,6 +142,7 @@ func round_trip(n: int) -> void:
     click(menu.home_box(2))
     await frames(78)
     check(app.page==app.Page.WALK and app.player.camera.current and not app.camera.current and app.hud.visible,"walk camera")
+    check(not app.sound.music.playing and not app.sound.wind.playing,"no background loops during walk")
     if not rendered: check(not app.player.frozen,"release movement")
     var destination: int=3 if n==0 else app.Atlas.START
     check(app.hud.point().distance_to(app.Atlas.stop_point(destination))<.15,"correct landing")
@@ -141,6 +173,9 @@ func round_trip(n: int) -> void:
     key(KEY_ENTER)
     await frames(80)
     check(home() and not app.switching,"returned to title")
+    if n==4:
+        check(not app.sound.music.playing and not app.sound.wind.playing,"return to title stays muted")
+        click(menu.home_box(6))
     check(acts.picked==0 and acts.cups[0].visible and acts.cups[0].transform==acts.origins[0],"restore cups")
     check(acts.doors[1].closed==0. and not app.hud.target.is_finite(),"restore doors and markers")
     check(app.hud.help_time==9. and app.player.position==app.player.home,"restore spawn and hint")
@@ -166,7 +201,7 @@ func run() -> void:
     await frames(50)
     check(home() and not app.qa,"standard boot")
     if rendered:
-        check(Input.mouse_mode==Input.MOUSE_MODE_VISIBLE and app.sound.music.playing and app.sound.wind.playing,"cursor and audio")
+        check(Input.mouse_mode==Input.MOUSE_MODE_VISIBLE and app.sound.music.playing,"cursor and title music")
     if verify_saved:
         check(app.hud.quality==0 and app.player.invert_y and app.prefs.values.fx==25,"relaunch with changes")
     else:
@@ -199,12 +234,7 @@ func run() -> void:
         check(menu.screen==menu.Screen.QUIT and menu.chosen==0,"quit defaults to cancel")
         key(KEY_ENTER)
         check(home(),"cancel exit")
-        click(menu.home_box(6))
-        check(app.prefs.values.enabled==0,"music off")
-        click(menu.home_box(6))
-        click(menu.home_box(7))
-        check(menu.screen==menu.Screen.SETTINGS,"shortcut")
-        key(KEY_ESCAPE)
+        test_background_audio()
         click(menu.home_box(9))
         await frames(73)
         check(app.camera.index==1,"next camera")

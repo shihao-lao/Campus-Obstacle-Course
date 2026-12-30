@@ -3,7 +3,7 @@ extends RefCounted
 const SIZES := [Vector2i(960,540),Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(3840,2160)]
 const CAPS := [30,60,90,120,144,0]
 const DEFAULT := {"quality":1,"full":0,"resolution":1,"vsync":1,"cap":2,
-    "master":80,"music":65,"fx":60,"ambient":45,"sensitivity":100,"invert":0,"enabled":1}
+    "master":80,"music":65,"fx":60,"ambient":0,"sensitivity":100,"invert":0,"enabled":1}
 const LIMITS := {"quality":2,"full":1,"resolution":5,"vsync":1,"cap":5,"master":100,
     "music":100,"fx":100,"ambient":100,"sensitivity":200,"invert":1,"enabled":1}
 var values := DEFAULT.duplicate()
@@ -17,9 +17,13 @@ func read() -> void:
     for k in DEFAULT:
         var n=file.get_value("options",k,DEFAULT[k])
         if n is int: values[k]=clampi(n,20 if k=="sensitivity" else 0,LIMITS[k])
+    # Older saves wrote 45 even if the player never touched the ambience slider.
+    if not file.has_section_key("meta","version") and values.ambient==45:
+        values.ambient=DEFAULT.ambient
 
 func write() -> bool:
     var file:=ConfigFile.new()
+    file.set_value("meta","version",1)
     for k in values: file.set_value("options",k,values[k])
     saved=file.save(path)==OK
     return saved

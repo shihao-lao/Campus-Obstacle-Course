@@ -40,6 +40,7 @@ func _ready() -> void:
         # Copy only Explorer/Avatar (Kai + ground contact), never its input or camera.
         var student: Node3D = player.model.duplicate()
         student.name = config.name
+        student.set_meta("campus_name",config.name)
         student.position = config.position
         student.rotation.y = config.yaw
         add_child(student)
@@ -63,8 +64,7 @@ func racing() -> bool:
 func nearby_student() -> int:
     if not player.is_on_floor() or player.crouching: return -1
     for i in students.size():
-        var distance: float = player.global_position.distance_to(students[i].global_position)
-        if distance <= STUDENTS[i].radius and not students[i].has_meta("yielding"): return i
+        if is_finite(get_parent().people.distance_to_student(students[i],STUDENTS[i].radius)): return i
     return -1
 
 
@@ -78,10 +78,11 @@ func animate_students(dt: float) -> void:
         var offset: Vector3 = student.global_position-player.global_position
         if offset.length_squared() > 45.*45. or student.has_meta("yielding"): continue
         var facing: float = STUDENTS[i].yaw
-        if venue == i and not racing() and offset.length_squared() > .01:
+        var responding: bool = get_parent().voices.speaker==student
+        if ((venue == i and not racing()) or responding) and offset.length_squared() > .01:
             facing = atan2(offset.x,offset.z)
         student.pose(0.,facing,dt,true,0.,false,INF)
-        if venue!=i: student.watch_passage(-offset,dt)
+        if venue!=i and not responding: student.watch_passage(-offset,dt)
 
 
 func begin(index: int) -> void:

@@ -72,6 +72,7 @@ try {
         'ride_facade' = '^FACADE [1-9]\d* failed=0'
         'ride_reactions' = '^REACTIONS [1-9]\d* failed=0'
         'contact_motion' = '^MOTION [1-9]\d* failed=0'
+        'campus_encounters' = '^ENCOUNTERS [1-9]\d* failed=0'
         'campus_storefront' = '^STOREFRONT [1-9]\d* failed=0'
         'three_rules' = '^RULES [1-9]\d* checks failed=0'
         'three_sim' = '^SIM [1-9]\d* checks failed=0'
@@ -90,6 +91,9 @@ try {
         $scriptPath = Join-Path $PSScriptRoot ($case + '.gd')
         $argsForCourt = @('--headless','--fixed-fps','60','--main-pack',$exe,'-s',$scriptPath,'--','campus-qa')
         Invoke-HubuCheck $case $engine $release $argsForCourt $courtChecks[$case]
+        if ($case -eq 'three_moves') {
+            Invoke-HubuCheck 'practice_moves' $engine $release ($argsForCourt + @('practice')) $courtChecks[$case]
+        }
     }
     $direct = Join-Path $PSScriptRoot 'three_title.gd'
     Invoke-HubuCheck 'three_title' $engine $release @('--headless','--fixed-fps','60','--main-pack',$exe,'-s',$direct) '^DIRECT ENTRY [1-9]\d* checks failed=0'

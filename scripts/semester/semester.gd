@@ -113,6 +113,7 @@ func is_open() -> bool:
 
 func interact(id: String) -> void:
     if not actions.free_walk() or not cast.ready_for_play: return
+    actions.voices.quiet()
     if cast.members.has(id):
         var person = cast.members[id]
         if not person.enabled or person.riding or not person.data.interactable: return

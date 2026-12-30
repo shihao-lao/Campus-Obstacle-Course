@@ -29,6 +29,18 @@ const YIELD_LEAD := .52
 const KNOCKDOWN := 8.1
 const CONTACT_REARM := .42
 const CHAT_RANGE := 2.45
+# Keep the highlighted student through a small step. Never carry a buffered
+# key across a change of addressee, a wall, a pause or a scene transition.
+const CHAT_MARGIN := .25
+const CHAT_REACH_Y := 1.05
+const CHAT_STICKY := .14
+const REPEAT_WINDOW := 14.
+const REPLY_GAP := 1.15
+const WITNESS_RANGE := 5.6
+const APOLOGY_RANGE := 3.
+const RESPONSE_RANGE := 14.
+const SHOUT_DELAY := .21
+const REPLY_PAUSE := .34
 const MOUNT_RANGE := 2.10
 const BOARD_TIME := .94
 const DISMOUNT_TIME := .86
@@ -79,7 +91,9 @@ const PARKING := [
     [8, Vector2(3.,-3.), .05],
     [6, Vector2(-6.,7.), .31]
 ]
-# One row per new student. "stop" is the zero-based Atlas.STOPS index.
+# "interactable" identifies a scripted role or quest. Other students now
+# have the same E input, with a separate small-talk and directions menu.
+# "stop" is the zero-based Atlas.STOPS index.
 # Optional "path" is the walk to a second point, relative to the first.
 # Stationary pairs face one another. Add/remove rows to tune density.
 const PEOPLE := [
@@ -98,17 +112,38 @@ const PEOPLE := [
     {"interactable":true,"stop":5,"at":Vector2(3.,-2.4),"yaw":2.2,"shirt":"947638",
      "name":"方舟","place":"求索广场","challenge":"问路","hello":"在找球场吗？我们刚好还差一个人。",
      "lines":["想练手感的话，先去三号场热热身。","今天我负责抢篮板！"],"tip":"地图按 3 去篮球场，按 V 就能开三对三。"},
-    {"interactable":false,"stop":16,"at":Vector2(-2.,1.),"path":Vector2(-5.,-5.),"shirt":"355574"},
-    {"interactable":false,"stop":16,"at":Vector2(3.,-3.),"path":Vector2(5.,5.),"shirt":"9e5341"},
-    {"interactable":false,"stop":7,"at":Vector2(-6.,4.),"yaw":-1.57,"shirt":"538275"},
-    {"interactable":false,"stop":7,"at":Vector2(-4.7,4.),"yaw":1.57,"shirt":"6e586a"},
-    {"interactable":false,"stop":5,"at":Vector2(-6.,4.),"path":Vector2(10.,2.),"shirt":"4e5962"},
-    {"interactable":false,"stop":15,"at":Vector2(2.,-3.),"path":Vector2(-5.,-5.),"shirt":"af8751"},
-    {"interactable":false,"stop":8,"at":Vector2(-5.,3.),"path":Vector2(7.,2.),"shirt":"567454"},
-    {"interactable":false,"stop":17,"at":Vector2(3.,-2.),"path":Vector2(-6.,-2.),"shirt":"aa5e43"},
-    {"interactable":false,"stop":6,"at":Vector2(1.,10.),"path":Vector2(-5.,2.),"shirt":"397e9b"},
-    {"interactable":false,"stop":0,"at":Vector2(4.,1.),"path":Vector2(-3.,-6.),"shirt":"5a6389"},
-    {"interactable":false,"stop":9,"at":Vector2(-6.,-3.),"path":Vector2(3.,-4.),"shirt":"7a755b"}
+    {"name":"云舟","interactable":false,"stop":16,"at":Vector2(-2.,1.),"path":Vector2(-5.,-5.),"shirt":"355574"},
+    {"name":"晚晴","interactable":false,"stop":16,"at":Vector2(3.,-3.),"path":Vector2(5.,5.),"shirt":"9e5341"},
+    {"name":"明哲","interactable":false,"stop":7,"at":Vector2(-6.,4.),"yaw":-1.57,"shirt":"538275"},
+    {"name":"小满","interactable":false,"stop":7,"at":Vector2(-4.7,4.),"yaw":1.57,"shirt":"6e586a"},
+    {"name":"小路","interactable":false,"stop":5,"at":Vector2(-6.,4.),"path":Vector2(10.,2.),"shirt":"4e5962"},
+    {"name":"阿哲","interactable":false,"stop":15,"at":Vector2(2.,-3.),"path":Vector2(-5.,-5.),"shirt":"af8751"},
+    {"name":"小桃","interactable":false,"stop":8,"at":Vector2(-5.,3.),"path":Vector2(7.,2.),"shirt":"567454"},
+    {"name":"阿杰","interactable":false,"stop":17,"at":Vector2(3.,-2.),"path":Vector2(-6.,-2.),"shirt":"aa5e43"},
+    {"name":"小雨","interactable":false,"stop":6,"at":Vector2(1.,10.),"path":Vector2(-5.,2.),"shirt":"397e9b"},
+    {"name":"子安","interactable":false,"stop":0,"at":Vector2(4.,1.),"path":Vector2(-3.,-6.),"shirt":"5a6389"},
+    {"name":"南乔","interactable":false,"stop":9,"at":Vector2(-6.,-3.),"path":Vector2(3.,-4.),"shirt":"7a755b"}
+]
+
+const COURT_NAMES := ["向阳","阿卓","嘉嘉","余晨","可欣"]
+const FEMALE_VOICES := ["小禾","阿宁","余乐","晚晴","小满","小桃","小雨","南乔","小林","嘉嘉","可欣",
+    "辅导员林老师","宿管阿姨","食堂张阿姨","图书馆管理员","小麦","苏晓","木木","晓雨","圆圆","江月"]
+const SMALL_TALK := [
+    "刚下课，外面可比教室里凉快多了。",
+    "想吃碗热干面，结果我室友又要去吃粉。",
+    "上次踩着铃声进教室，才发现走错楼了。"
+]
+const LOCAL_CHAT := {
+    0:"从这边去打球挺近的，我回宿舍换双鞋。", 3:"今天靠窗的位置有人了，我准备晚点再去。",
+    5:"学长说今天在广场集合，我连个人影都没看到。", 6:"跑完最后半圈，我腿都在打颤。",
+    7:"我们俩对了半天课表，原来一个单周一个双周。", 8:"刚买的豆浆还有点烫，先晾一会儿。",
+    9:"刚有人站在校训石前面拍毕业照呢。", 15:"等室友下楼的工夫，我都能跑一圈了。",
+    16:"大太阳的时候走这条路最舒服，树荫一路连着。", 17:"你也来练球吗？我在等搭档。"
+}
+const DIRECTIONS := [
+    "去图书馆？按 M 打开地图，选 4 就到正门了。",
+    "想打球就去一期篮球场。打开地图按 3，进场按 B。",
+    "找跑道的话，打开地图按 7，小林就在起点。"
 ]
 
 # Existing hosts keep their venue indices and challenge logic.

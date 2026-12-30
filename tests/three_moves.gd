@@ -18,14 +18,15 @@ const SETUPS := [
 ]
 
 func start_case(row,ordinal: int) -> void:
-    sim.begin()
+    if sim.training: sim.reset()
+    else: sim.begin()
     sim.rng.seed = 185+ordinal
     sim.phase = sim.Phase.LIVE
     var p = sim.roster[0]
     p.pos = row[1]
     p.face = (sim.RIM-p.pos).normalized()
     sim.claim(0,"check")
-    sim.roster[3].pos = Vector2(-5.65,2.6)
+    if not sim.training: sim.roster[3].pos = Vector2(-5.65,2.6)
     sim.ball.position = sim.world(p.pos+p.face*.28,1.)
     for q in sim.roster:
         var actor = view.actors[q.id]
@@ -142,8 +143,10 @@ func run() -> void:
     sim = view.game
     await frames(25)
     await arrive(2)
-    tap(KEY_V)
+    var practice := "practice" in args
+    tap(KEY_B if practice else KEY_V)
     await frames(10)
+    check(view.active and sim.training==practice,"correct court mode")
     for n in SETUPS.size(): await start_case(SETUPS[n],n)
     print("MOVES ",checks," checks failed=",failures," worst contact ",max_hand," sole ",max_foot," max held step ",peak_travel)
     quit(int(failures>0))

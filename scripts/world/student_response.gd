@@ -16,6 +16,9 @@ var knocked_down := false
 var fall
 var fall_yaw := 0.
 var duration := 0.
+var near_car := false
+var surprise := 0.
+var reacted := false
 
 func _init(actor, moving: bool) -> void:
     origin = actor.global_position
@@ -26,6 +29,9 @@ func _init(actor, moving: bool) -> void:
 
 func begin(rides, actor, travel: Vector3, force: float, early: bool, riding: bool) -> void:
     anticipating = early
+    near_car = riding
+    reacted = false
+    surprise = .32 if early else clampf(.24+force*.14,.32,1.)
     time = 0.
     var right := travel.cross(Vector3.UP)
     var from: Vector3 = actor.global_position
@@ -83,6 +89,12 @@ func update(rides, actor, dt: float) -> bool:
     var from: Vector3 = rides.player.global_position
     var home := origin-before
     var going_back := time>=hold and not walking
+    # A prediction alone is silent. Only react if the runner/rider actually
+    # passes the student's shoulder before the evasive movement is over.
+    if anticipating and not reacted and duration>0. and time<hold and \
+            from.distance_squared_to(before)<(2.56 if near_car else 1.69):
+        reacted = true
+        rides.get_parent().voices.near_miss(actor,near_car)
     if time<=duration+dt:
         # Acceleration into a sidestep, or immediate momentum transfer on impact.
         var t := minf(1.,time/duration)
@@ -110,6 +122,16 @@ func update(rides, actor, dt: float) -> bool:
         facing = atan2(-step.x,-step.z)-parent_yaw
     actor.motion.direction = Vector2(step.x,step.z).normalized().rotated(actor.rotation.y+parent_yaw) if speed>.07 else Vector2.UP
     actor.pose(speed,facing,dt,true,0.,false,INF)
+    if time<hold and not knocked_down:
+        # Let the weight transfer land first, then lift a forearm and look
+        # back. Blend out before the walk home takes ownership of the pose.
+        var blend := smoothstep(.18,.43,time)*(1.-smoothstep(hold-.33,hold,time))*surprise
+        var motion = actor.motion
+        motion.offset_bone(motion.neck,Vector3(-.12,.26*sin(time*13.),-.12)*blend)
+        motion.offset_bone(motion.chest,Vector3(.09,.14,.035)*blend)
+        var arm: Array = motion.limbs[1]
+        motion.offset_bone(arm[3],Vector3(.56,-.24,.38)*blend)
+        motion.offset_bone(arm[4],Vector3(.85,.14,0.)*blend)
     return time>=hold and (walking or home.length()<.035 or time>=Config.NPC_COOLDOWN)
 
 func advance(rides, actor, step: Vector3, player_at: Vector3) -> void:
